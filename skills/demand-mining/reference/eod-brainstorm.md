@@ -49,6 +49,6 @@ Headlines contain no URL or handle; they point to the private digest with a plai
 Standalone `push_card.py` is a separate, explicitly invoked delivery path. It validates Discord
 embed limits (6000 characters, 25 fields, 1024 characters per value) and applies egress DLP.
 Its product/card/new-or-update identity and confirmed receipt suppress retries independently of
-scheduled digests and bot summaries. See [the runtime contract](../../../docs/runtime-contract.md#handoff-and-completion)
+scheduled digests and bot summaries. See [the runtime contract](runtime-contract.md#handoff-and-completion)
 before sending or reconciling a card. An empty daily result is valid only after collection and
 classification complete; a blocked card or failed handoff does not constitute an empty day.

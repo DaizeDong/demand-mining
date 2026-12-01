@@ -57,4 +57,4 @@ admission checks. A five-day quiet period does not
 establish that a product change shipped; the current demand runtime does not automatically mark
 `doing` items `done` on that basis. Scheduled collection resumes from the prior completed cutoff,
 and watermark advancement requires successful receipt-bound finalization. See the
-[runtime contract](../../../docs/runtime-contract.md) for logical identity and interrupted runs.
+[runtime contract](runtime-contract.md) for logical identity and interrupted runs.

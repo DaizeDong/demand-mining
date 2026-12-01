@@ -1,4 +1,4 @@
-# Runtime contract
+# Runtime Contract
 
 The scheduled wrapper invokes `scheduled.py`. That caller collects and redacts
 the source corpus, proposes candidates with `llmcall.call_many` in its default
@@ -25,7 +25,7 @@ failure like any other, not an unhandled `TimeoutExpired`.
 ## Configuration and DATA
 
 Initialize the PRIVATE companion repository before `scripts/init_config.py`. Configuration and
-DATA use the selection rules in [CONFIG.md](../CONFIG.md#discovery-convention-e2);
+DATA use the selection rules in [the configuration reference](config.md#companion-selection);
 `DEMAND_MINING_DATA_DIR` must name that companion's exact `pool/` directory. Real output is
 versioned in the companion and never written inside the public tool, including ignored paths.
 
@@ -69,7 +69,7 @@ Runtime destinations refuse symbolic links, junctions and hardlinked files. Atom
 writes stage under the companion's `.staging/` and refuse a temporary file whose
 identity changed before replacement.
 
-### Windowless child processes
+### Windowless Child Processes
 
 The daemon and its supervisor run under pythonw.exe, which has no console. On
 Windows a console program started by such a process receives a new console, which
@@ -83,7 +83,7 @@ supervisor starts the daemon with the flag as well. With a console, children sha
 it and the default is not installed.
 
 
-### Private diagnostic logs
+### Private Diagnostic Logs
 
 Daemon and supervisor logs check the destination path before every append. The supervisor reads
 child stdout and stderr through a pipe and writes bounded binary chunks itself; children never
@@ -106,7 +106,7 @@ arguments are handled before optional imports. Importing the module keeps its pu
 class available without parsing CLI arguments. The destination is checked for every append, and
 original streams are restored on exit.
 
-## Product ledger identity
+## Product Ledger Identity
 
 Demand keys and watermarks include the product identity. Replays for one product
 keep one key; another product can independently report the same demand. Reads
@@ -135,7 +135,7 @@ primary machine.
 Every stored pool row carries its product_id (the pre-product rows were attributed once, in
 the companion, on 2026-10-16). Keep the product identity stable when renaming the display name.
 
-## Stable author pseudonyms
+## Stable Author Pseudonyms
 
 Preflight and pseudonymization use the same salt resolver: the explicit salt
 environment value, then the secrets file in the explicitly configured or
@@ -144,7 +144,7 @@ Real collection requires stable configured bytes; its preflight pins those bytes
 for the process. Uninitialized offline helpers may opt into an ephemeral salt
 with `DEMAND_MINING_DRYRUN=1`.
 
-## Live classification recovery
+## Live Classification Recovery
 
 The gateway owns one classification task and retains its pending batch separately
 from newly arriving messages. A classifier or pool failure logs a pending state
@@ -189,7 +189,7 @@ These pending maps and completion identities live in process memory. They do
 not provide an inbox or replay suppression across process or machine failure,
 and do not establish remote exactly-once delivery or model-language compliance.
 
-## Same-batch canonical contributions
+## Same-Batch Canonical Contributions
 
 Exact canonical duplicates in one handoff are combined before scoring, dedup decisions,
 pool mutations and headline selection. The first proposal supplies prose and other score
@@ -205,7 +205,7 @@ allocated. The gate and renderer share the same rule, so proposed headlines,
 planned push flags and confirmed push counts name the rendered selection. Tier0
 retains its priority and remains eligible below the usual score floor.
 
-## Handoff and completion
+## Handoff and Completion
 
 `run.process(candidates, cfg, ledger, dry_run, run_id, archive_dir)` keeps its
 existing positional signature. Additive keyword fields are `identity`,
@@ -223,7 +223,7 @@ classification, ledger, digest, lock and persistence errors are visible failures
 The finalizer must return successfully and the scheduled caller must complete
 its own outcome; a model exit code or an old artifact cannot prove success.
 
-### Failure records
+### Failure Records
 
 After the scheduled caller has created its private `caller.json`, an exception
 retains `status: "failed"` and `error_type` and adds `error_stage` and
@@ -253,7 +253,7 @@ still propagates and restores the working directory. Preflight, initial state
 writes and `BaseException` exits retain their existing behavior and may occur
 before this failure record exists. Older records are not backfilled.
 
-### Confirmed adapter receipts
+### Confirmed Adapter Receipts
 
 Delivery remains tuple-compatible: `(ok, detail)`. Confirmed adapters return a
 detail object with `status: "confirmed"`, actual `message_id`, exact `identity`,
@@ -264,7 +264,7 @@ Configured adapters receive `DEMAND_MINING_DELIVERY_IDENTITY` and
 `DEMAND_MINING_DELIVERY_CONTENT_SHA256` and must return those bindings in their
 receipt. An identity-less receipt or plain exit-zero string is insufficient.
 
-### Standalone card delivery
+### Standalone Card Delivery
 
 The standalone `push_card.py` CLI reads one JSON card from standard input.
 A real send requires a stable `demand_id`, `canonical_key` or `id`, in that
@@ -305,7 +305,7 @@ sending. A confirmed receipt cannot be replaced, including when a crash left
 its state pending. Missing or contradictory durable evidence fails closed.
 Restore the state and receipt together; deleting them removes replay evidence.
 
-### Scheduled delivery reconciliation
+### Scheduled Delivery Reconciliation
 
 The default adapter is schedule-reminder's `relay.py send --stream demand` in
 receipt mode (`--idempotency-key` set to the content SHA256); its JSON line's
@@ -321,7 +321,7 @@ This method issues no send. Only durable current artifacts, manifest and receipt
 permit watermark advancement. Exclusive process locks serialize overlapping
 callers. Lock failure never permits an unlocked write.
 
-### Live daily summaries
+### Live Daily Summaries
 
 The live bot's daily summary has its own product/zone-bound state and receipt.
 `live.summary_hour` is a local hour in the configured zone; the old
@@ -332,7 +332,7 @@ restart. `DemandBot.reconcile_daily_summary(actual_receipt)` accepts confirmed
 identity, message ID and content hash evidence. Legacy date-only markers are
 kept but do not establish confirmed delivery.
 
-### Backup and final checkpoint
+### Backup and Final Checkpoint
 
 Backup inspects staged changes using an isolated Git index, then uses Git's
 path-limited `commit --only` so only declared run paths are committed and unrelated
@@ -341,8 +341,7 @@ checked; a failure stops later backup steps. A push rejected because the other
 machine pushed a status change merges origin in (the pool row by row, as above)
 and pushes once more; no rebase or autostash touches unrelated work. Delivery completion and backup status are separate. A failed
 backup returns `delivered_backup_pending`; rerunning retries backup against the
-same confirmed delivery without sending again. A local test with fake adapters
-does not establish live delivery or remote backup persistence.
+same confirmed delivery without sending again.
 Declared backup paths must be regular files; Git treats every pathspec literally.
 After backing up delivery artifacts, the caller persists its known completion
 state and backs up those final bytes. Failure of that second checkpoint remains
@@ -353,7 +352,7 @@ including across midnight. Like the process lock, it is outside the declared
 snapshot and is removed only after the final checkpoint succeeds. A pending
 checkpoint cannot be bypassed by disabling backup.
 
-## Privacy scope
+## Privacy Scope
 
 Structural regex/checksum/entropy redaction remains enabled. Local conservative
 rules also scrub Latin person-name spans and common street-address formats.
@@ -370,7 +369,7 @@ evidence for each actionable demand, ordered by the same priority as the queue.
 Literal JSON records preserve extension fields and keep embedded markup inside
 the record. Delivered headlines retain their concise summary format.
 
-## Observation conservation
+## Observation Conservation
 
 The live tap and scheduled Discord collector pseudonymize channel and message
 identities with the same namespaces. Replaying one message therefore keeps one
@@ -394,7 +393,7 @@ agreement. The configured candidate-merge band remains review-only. Exact
 canonical replay keeps its separate identity rule.
 
 
-## Observation identity and external corroboration
+## Observation Identity and External Corroboration
 
 Collected corpus rows use author_hash. Privacy screening also accepts the legacy author alias and
 raw user_id, normalizing both to author_hash. Existing u_ followed by 16 lowercase hexadecimal

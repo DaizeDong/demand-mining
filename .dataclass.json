@@ -20,5 +20,5 @@
     "skills/demand-mining/scripts/dump_lorestage-support.txt"
   ],
   "fixture": [],
-  "_data_home": "PRIVATE companion pool/ by default, overridden by DEMAND_MINING_DATA_DIR; every actual destination is path-checked before writes. See docs/runtime-contract.md."
+  "_data_home": "PRIVATE companion pool/ by default, overridden by DEMAND_MINING_DATA_DIR; every actual destination is path-checked before writes. See skills/demand-mining/reference/runtime-contract.md."
 }

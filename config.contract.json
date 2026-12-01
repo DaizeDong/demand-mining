@@ -4,14 +4,13 @@
   "configuration": "settings",
   "rationale": "The skill consumes selected private configuration and needs domain-specific readiness validation.",
   "documentation": [
-    "CONFIG.md",
-    "DATA.md",
     "README.md",
-    "README_CN.md"
+    "skills/demand-mining/reference/config.md",
+    "skills/demand-mining/reference/runtime-contract.md"
   ],
   "settings": {
-    "schema_document": "CONFIG.md",
-    "discovery_document": "CONFIG.md",
+    "schema_document": "skills/demand-mining/reference/config.md",
+    "discovery_document": "skills/demand-mining/reference/config.md",
     "environment": "DEMAND_MINING_CONFIG",
     "aliases": [
       "DEMAND_MINING_DATA_DIR"

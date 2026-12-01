@@ -74,7 +74,7 @@ rules. Read [PHILOSOPHY.md](../../PHILOSOPHY.md) for the rationale and privacy l
    installed `llmcall.call_many` in default judge mode for bounded candidate batches.
    Completed batches are reused within the same logical run. The local finalizer owns current
    artifacts, confirmed delivery receipts and watermark state. Backup is separate and checked.
-   See `../../docs/runtime-contract.md` for timezone, PRIVATE destinations and reconciliation.
+   Load `reference/runtime-contract.md` for timezone, PRIVATE destinations and reconciliation.
    **Never CronCreate.**
 
 **Fast path**, prepare candidate demand clusters as JSON, then let the gate run the deterministic tail:
@@ -107,16 +107,12 @@ python scripts/run.py --in candidates.json --dry-run --no-ledger   # offline pre
 
 ## Config
 
-Use [CONFIG.md](../../CONFIG.md) for companion selection and required product fields.
-Shared Guards discovery checks `DEMAND_MINING_DATA_DIR`, then `DEMAND_MINING_CONFIG`, then the
-proven sibling. `DEMAND_MINING_DATA_DIR` must select that companion's exact `pool/` directory.
-Invalid explicit selections fail; there is no XDG or public-repository fallback.
-
-Offline helpers may use `scripts/lib.py:DEFAULT_CONFIG`. Collection and writes require an
-initialized PRIVATE companion, product identity, timezone, selected ledger and stable
-pseudonym salt as required by the chosen capability. Tune per-product policy in
-`products/<slug>/priority.json`. Follow [DATA.md](../../DATA.md) for artifact ownership and
-retention, and [the runtime contract](../../docs/runtime-contract.md) for recovery.
+Load `reference/config.md` to set up, switch or restore the PRIVATE companion and for the fields
+each capability requires. Selection is `DEMAND_MINING_DATA_DIR`, then `DEMAND_MINING_CONFIG`, then
+the proven sibling; invalid explicit selections fail, and there is no public-repository fallback.
+Offline helpers may use `scripts/lib.py:DEFAULT_CONFIG`; per-product policy lives in
+`products/<slug>/priority.json`. Artifact ownership and retention are declared in the root
+`storage.contract.json`; recovery rules are in `reference/runtime-contract.md`.
 
 A real empty day requires completed collection and classification. Reuse the saved logical
 identity, plan and receipt on retry. An uncertain send requires receipt reconciliation before

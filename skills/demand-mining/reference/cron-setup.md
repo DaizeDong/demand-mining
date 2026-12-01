@@ -31,5 +31,5 @@ A confirmed adapter receipt, bound to the logical run and actual sent content,
 suppresses replay. An ambiguous send remains pending reconciliation without
 another automatic delivery. Backup retry uses the same saved handoff and receipt.
 A private index for inspection and path-limited commits preserve unrelated staged edits. Every Git
-result is checked. See docs/runtime-contract.md in the repository root for the
+result is checked. See [the runtime contract](runtime-contract.md) for the
 handoff, destination, receipt and backup requirements.

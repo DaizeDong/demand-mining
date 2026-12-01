@@ -1,11 +1,11 @@
-# Privacy and temporary collection retention
+# Privacy and Temporary Collection Retention
 
 Redaction runs before message text reaches a model, embedding or output. The
 live pool lives in the PRIVATE companion and stores what the daemon already
 redacted at ingest without screening it again. `scripts/redact.py` provides the local checks; `run.py` and the live
 collection pipeline apply them at their input boundaries.
 
-## Local redaction
+## Local Redaction
 
 | Layer | Covered forms | Implementation |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ as `[EMAIL_1]` and `[EMAIL_2]`. Repeated occurrences of the same value reuse its
 placeholder. This preserves local references without retaining the original
 value in the processed text.
 
-## Stable author identity
+## Stable Author Identity
 
 `pseudonymize(user_id)` uses HMAC-SHA256 with a stable private salt and retains
 16 hexadecimal digest characters. The same input and salt produce the same
@@ -39,7 +39,7 @@ The built-in pseudonymizer does not persist a reverse map. An optional map
 supplied by another process is separate from the HMAC salt and needs explicit
 retention registration. No map encryption is implemented here.
 
-## Output checks
+## Output Checks
 
 `redact.has_pii()` checks supported sensitive patterns before output.
 `verify_gate.py` blocks a card with a detected residual value, and
@@ -50,7 +50,7 @@ context has been removed.
 Delegated market or web queries contain non-private topics such as product
 features or competitor names. Do not send a user's raw conversation as a query.
 
-## Storage and expiry
+## Storage and Expiry
 
 The need pool keeps distilled, redacted demands, evidence snippets, observation
 pointers and HMAC author tokens. Raw conversation does not belong in the pool.
@@ -75,6 +75,23 @@ Neither encryption at rest nor full right-to-erasure handling is implemented by
 this retention policy. An erasure request requires identifying the relevant
 author's evidence and reviewing every retained copy, including history.
 
-The source-root [DATA.md](../../../DATA.md) and
-[storage.contract.json](../../../storage.contract.json) define artifact purposes,
-retention boundaries and restoration requirements.
+## Retention Commands
+
+`retention.py plan` is read-only. `enforce` keeps one `current-plan.json` and one
+`latest-receipt.json` under `pool/retention/` and binds deletion to the exact plan
+bytes, file metadata and SHA256; a changed file needs a new plan. `register` takes an
+explicit `--path`, `--kind` and `--captured-at` Unix timestamp. Declared corpus and
+chunk files use their registered capture time, otherwise their modification time.
+Symbolic links, junctions and hardlinks fail the safety checks.
+
+The scheduled CLI runs retention before collection and holds the activity lock
+through finalization. It waits up to 10 minutes for the activity lock and up to 5
+minutes, on one deadline, for business locks the daemon holds. A business lock still
+held then defers cleanup with `business_lock_busy` and the EOD continues; nothing is
+removed under a held lock. Direct `retention.py` commands refuse at once.
+`pull_discord.py --out` uses the same lock and registers outputs in known raw areas;
+an output chosen elsewhere stays outside automatic expiry. Deferred and manual-review
+cases are reported as such, never as purged.
+
+[storage.contract.json](../../../storage.contract.json) states each companion path's
+purpose, retention rule and restore requirement.

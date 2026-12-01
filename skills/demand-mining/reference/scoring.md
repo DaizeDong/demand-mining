@@ -70,7 +70,7 @@ cut) / Reverse. No survey → LLM light Kano proxy from tone.
 
 ## Reproducibility (the命门)
 
-Pure aggregation = byte-identical reruns (`test_score.py::test_score_byte_identical_reruns`).
+`score.py` is pure: the same inputs rerun to byte-identical scores.
 Weights/thresholds/maps live in `priority.json` (change data, not code). The weight-regression gate
 (`score.weight_regression_gate`) re-ranks a golden set under a proposed weight vector WITHOUT
 re-evaluating (the breakdown is persisted) and rules auto_pass / needs_review / block by Kendall-tau
