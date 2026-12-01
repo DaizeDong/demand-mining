@@ -1,75 +1,29 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] - 2026-12-01
 
-- **Either machine can change a demand's status, committed locally.** `demand_pool.set_status` changes the row and commits only `pool/demands.jsonl` in the companion without fetching or pushing; the nightly companion sync carries it to the other machine. `demand_pool.py set-status` is its command line. An EOD backup push rejected by the other machine's change merges origin row by row and pushes again. `upsert` and `scheduled.py` still run only on the primary.
-- **One privacy-held Discord message no longer fails the whole EOD.** Scheduled collection leaves it out of the corpus and counts it as `privacy_held`, as the live path already does by quarantining and continuing.
-- **Live classification is one llmcall pass.** The second-model audit of borderline verdicts (`_audit_sys`, the `avoid=` re-ask and `live.classify_rounds`) is removed.
-- **Scheduled classification batches get a 360s llmcall budget.** Under the 180s judge default the head rung was cut at about 124s while full batches take up to about 121s, so batches failed with every fallback starved.
-- Both tasks run with the repository as their working directory instead of `System32`, and the EOD health check reads `pool/runs/`, where scheduled digests are written.
-- Drop the retired trend-pulse source from the delegation, scoring and dedup notes.
-- **Live pool writes no longer run the privacy screen.** Every `upsert`/`set_status` rewrote the whole `pool/demands.jsonl` through `redact.safe_data`, so one stored row with person or address text made every later pool write raise `PrivacyReviewRequired`. The pool is PRIVATE companion DATA, so `demand_pool` now writes rows as given; redaction stays where text leaves the machine (model prompts, replies, admin notes, delivery). `_demand_from_verdict` no longer screens already-redacted text again, a persistence failure is no longer a privacy hold, and quarantine records drop `hold_source`.
-- `config_paths.companion_root()` no longer re-implements the environment order: an explicit CLI path is used as given, otherwise the shared fleet_guards resolver answers (`DEMAND_MINING_DATA_DIR`, `DEMAND_MINING_CONFIG`, proven sibling). The `DEMAND_MINING_CONFIG_DIR` alias and the CONFIG/DATA conflict check are gone, and `storage_mode()` raises when `secrets/README.md` declares no `Active storage mode` instead of assuming Mode B.
-- **Guards and Style submodules removed.** The `.githooks/` shims run the privacy checks and the dash check (on added lines) from the local fleet-guards and fleet-style checkouts named by `git config fleet.guards` and `fleet.style`, and block while either is unset. `config_paths.py` resolves the companion through the installed `fleet_guards.runtime.companion_resolver`. The pii-guard, dash-guard, doc-contract, load-budget, fleet-sync and retention workflows are deleted, and a clone no longer needs `--recurse-submodules`.
-- **Test suite deleted.** The confirmed-working features keep no tests; `skills/demand-mining/tests/` and `tools/make_fixtures.py` are gone and CI no longer runs pytest.
-- **Runtime PRIVATE proof removed.** Writes, locks, logs, retention and backup no longer call the Guards `prove_private_companion`, `storage_contract.authorize_artifact_write` or any Git/visibility query to admit a destination; the proof cache, transport fingerprint and the scheduled preflight's 15-minute proof retry are gone. `data_safety.check_destination` replaces `require_private`/`authorize_write` with path-only checks (a separate Git worktree outside this source tree, no `.git`, parent traversal, link or hardlinked file); an uninitialized companion is still a write error with no in-repo fallback. Backup still commits and pushes the companion's origin. Commit-time Guards hooks and CI are unchanged.
-- **Leftover rechecks removed.** The supervisor no longer checks the child log path again before launch (the `PrivateLog` handle already checked it and checks before each append), and the retention delete loop no longer compares the companion root with itself; it still stops when recovery state appears. Retention error text and module docstrings now describe current behaviour.
-
-### Documentation
-- Consolidate configuration, storage and recovery guidance under their authoritative references;
-  align entry documents with implemented collection, receipt and retry behavior. Preserve released
-  history, research rationale and existing diagram assets.
-- Provide matching English and Chinese workflow diagrams for collection, evidence checks, ranking, authorized delivery and receipt-based completion as compact color PNGs, with Graphviz sources and a shared rendering script.
-
-### Fixed
-- **A missing Discord bot token file crashed the bot with a bare `FileNotFoundError`.** `demand_bot.py` read the file without a check, and `pull_discord.py` told the operator to write the token by hand. The token file is a credvault projection, so both readers now exit with a message naming `python -m credvault materialize --target demand-mining/<token file name>` and saying not to hand-write it, for a missing or an empty file.
-- **Scheduled EOD could end as a bare exit code 1 with no trace.** A failure before `execute()` persists `active.json` (PRIVATE admission, retention, the product lock) left nothing on disk, because the hidden task console swallows stderr; the 10-10 run spent ten minutes and died that way. `scheduled.py` now records every failure (stage, screened type and message chain, code locations) in `pool/logs/eod-failures.log`, or in `%LOCALAPPDATA%/demand-mining/eod-exit.log` when the companion refuses the write. It waits up to 10 minutes for the retention activity lock and up to 5 minutes for business locks held by the daemon instead of failing at `timeout=0`; a lock still held defers retention (`business_lock_busy`) and the EOD continues. A refused preflight admission is retried for up to 15 minutes, and a Git child of the proof that exceeds its 60 s bound is now a refusal (`RuntimeError`, hence `DestinationError`) instead of an uncaught `subprocess.TimeoutExpired`.
-- **DemandMiningDaemon stayed down after one failed write admission, and nobody could tell why.** The supervisor treated every refused log append as final, so a single failed PRIVATE proof (each one runs many short Git processes) ended it with exit code 1, and Task Scheduler does not relaunch a logon task that exited. pythonw.exe discarded the reason. The supervisor now stops the child, writes nothing while refused, re-proves with backoff for `--admission-retry-seconds` (default one hour) and restarts the child once admission succeeds; a longer refusal still stops it. Every fatal exit is recorded first, in supervisor.log when admitted, otherwise in `%LOCALAPPDATA%/demand-mining/supervisor-exit.log` outside every repository.
-- **DemandMiningDaemon exited on every start after the companion ignored `pool/**`.** Write admission refuses a versioned artifact that Git ignores, so the supervisor could not admit its own `pool/logs/supervisor.log`. `scripts/verify_config.py` now checks every artifact the storage contract declares versioned against the companion ignore policy (`companion_ignores.py`); credentials and two legacy staging names are exempt with stated reasons. A `**` pattern is probed one level and two levels down, so a companion that re-includes only `pool/logs/*` still fails.
-- Scheduled EOD no longer discards a whole day because one proposed quote is not verbatim in the corpus. Grounding now drops the ungrounded quote or candidate, compares evidence times as instants, and strips model-supplied authors and unparseable times before the privacy screen. A reply with no groundable candidate, no completed classification or malformed candidates fails with the enum category `agent_ungrounded`, `agent_incomplete` or `agent_malformed` instead of `unknown`, and `caller.json` records grounding counts.
-- The skill description in `SKILL.md` is now a quoted YAML string. Its unquoted `: ` made strict frontmatter parsers reject the file, so profile sync marked the skill unsupported.
-
-- Require stable card identity for standalone sends and retain one durable owner per product, card and new/update event. Confirmed retries reuse their receipt; ambiguous attempts require reconciliation without automatic resend.
-- Preserve standalone rendering previews without private initialization and declare the exact private event state, receipt and transient lock paths.
-- Keep standalone retention tests aligned with the shared artifact proof interface while testing real source ownership and native deletion protections with generated data.
-- Unify companion selection across settings, initialization, diagnostics and runtime DATA; reject conflicting selectors.
-- Enforce declared artifact ownership and persistence through the pinned Guards write-admission API.
-- Align setup, required fields and recovery documentation with supported capabilities.
-- Require versionable recovery artifacts before backup and keep local coordination/staging separate from durable state.
-- Declare the exact per-run archived Markdown digest alongside its JSON recovery records so finalization can publish the complete owned bundle.
-
-- Preserve scheduled-task argument boundaries for spaces, embedded quotes and
-  trailing backslashes; reject NUL, carriage return and newline characters.
-- Include pinned submodules in the manual clone instructions so the DATA verifier is available.
-- **The windowless daemon opened thousands of terminal windows.** Under pythonw.exe every Git launch of the PRIVATE proof got a new console, and the proof ran for every log line and pool write. Every subprocess launch now passes `CREATE_NO_WINDOW`, and the daemon, supervisor and scheduled entry points make it the process-wide default when they have no console, which also covers the guard kit's Git calls.
-- **A held observation was retried every poll forever.** Live retries now back off from one poll to one hour and log only state changes. An observation the privacy screen holds eight times moves to `pool/quarantine/` in the PRIVATE companion instead of being retried or dropped.
-- Artifact writes now use fresh shared Guards admission; the bounded transport cache remains only a preflight optimization and cannot authorize a write. Backup pushes always prove fresh. The daily summary loop proves its destination only when it writes.
-
-### Scheduled interpreter
-- `register-task.ps1` fixes the EOD interpreter at registration: `-Python`, or else the `python` the registering shell resolves, is written into the task action as an absolute path, so the scheduled run no longer depends on the task's PATH. Both it and `wrapper.ps1` refuse the Windows Store `python` alias, which under Task Scheduler opens the Store or hangs instead of running.
-- Resolve the selected interpreter before rejecting the Store alias, covering explicit, relative and PATH-selected interpreter paths. Isolated native tests cover task arguments and wrapper exit propagation without registering a task.
-- Preserve spaces, quotes and trailing backslashes again at the wrapper-to-Python boundary, where Windows PowerShell's native argument conversion previously joined separate values.
-
-
-### Process ownership
-- The daemon's model calls need no ownership declaration: llmcall 0.3.0 owns every
-  background call's process tree on Windows, so a timed-out or finished call leaves
-  no orphaned helpers.
-
-### Storage review threshold
-- Set a 64 MiB companion working-data review threshold. Required observations and
-  recovery state stay protected when the threshold is exceeded.
+Changes since `c610773`; earlier history is in git.
 
 ### Changed
-- Document explicit companion identity when literal Git configuration cannot
-  establish convention-based discovery; PRIVATE write checks remain required.
-- Declare exact attribution inputs and product context alongside root tracking
-  policy; frozen historical logs and exports require reconciliation before retirement.
-- Route scheduled candidate generation and daemon model work through installed `llmcall`; the local deterministic finalizer owns persistence and delivery.
-- Bind proposed evidence to collected observations and distinguish completed classification with no candidates from a failed handoff.
-- Require verified PRIVATE companion storage before initialization and real DATA writes; preserve ledger writes and expose missing prerequisites.
-- Refresh the roadmap against the shipped tap/daemon and remaining external integrations; describe daemon modes without asserting an active deployment.
-- Explain the limits of structured redaction and separate model interpretation from reproducible admission decisions.
+- The config initializer and doctor live in the skill: `skills/demand-mining/scripts/init_config.py` and `verify_config.py` replace the root `scripts/` copies.
+- Companion selection uses the installed `fleet_guards.runtime` resolver: `DEMAND_MINING_DATA_DIR`, then `DEMAND_MINING_CONFIG`, then a proven sibling. The `DEMAND_MINING_CONFIG_DIR` alias is removed, and a companion whose `secrets/README.md` declares no `Active storage mode` is refused.
+- Writes are admitted by path checks only: the destination must sit in a separate Git worktree outside this repository, with no traversal, link or hardlink. There is still no in-repo fallback.
+- Live classification is one llmcall pass; the second-model audit of borderline verdicts is removed. Scheduled classification batches get a 360 s llmcall budget.
+- Either machine can change a demand's status with `demand_pool.py set-status`, committed locally in the companion. A backup push rejected by the other machine's change merges the pool row by row and pushes again.
+- Live pool writes store already-redacted rows as given; redaction runs where text leaves the machine.
+- Scheduled runs wait up to 10 minutes for the retention activity lock and 5 minutes for daemon business locks, deferring retention (`business_lock_busy`) instead of failing.
+- Standalone card sends require a stable card identity; confirmed retries reuse their receipt and ambiguous sends wait for reconciliation.
+- Documentation: configuration and recovery rules live in `reference/config.md` and `reference/runtime-contract.md`; PHILOSOPHY, ROADMAP, CONFIG, DATA, CONTRIBUTING and README_CN are removed, and the README follows the skill-smith layout.
+
+### Fixed
+- One privacy-held Discord message no longer fails the scheduled EOD; it is left out and counted as `privacy_held`.
+- A missing or empty Discord token file stops the bot and the tap with a message naming the credvault command, instead of a bare `FileNotFoundError`.
+- Every scheduled EOD failure is recorded in `pool/logs/eod-failures.log`, or outside the repository when the companion refuses the write.
+- The daemon supervisor restarts the daemon after a refused log write instead of exiting, and records every fatal exit.
+- The doctor reports declared versioned artifacts that the companion's ignore rules would hide.
+- An ungrounded quote drops that quote or candidate instead of the whole day, and agent failures carry an enum category.
+- Both tasks run with the repository as their working directory, and the EOD health check reads `pool/runs/`.
+- The SKILL.md description is a quoted YAML string, so strict frontmatter parsers accept it.
 
 ## [0.7.1] - 2026-08-06
 ### Fixed
