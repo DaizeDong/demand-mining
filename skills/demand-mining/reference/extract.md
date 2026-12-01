@@ -30,8 +30,11 @@ decides demand vs noise.
    message_id}`.
 5. **Verbatim grounding (`extract.verbatim_grounding`).** Every extracted demand's quote MUST be
    locatable in the redacted source, a quote that is not is **REJECTED** (omission ≈ 2× fabrication,
-   ~7.7% of quotes unfindable). EOD runs a second "missed-pass" to catch contradiction/weak signals
-   that the coherence filter dropped.
+   ~7.7% of quotes unfindable).
+
+Scheduled runs send the corpus to `llmcall.call_many` in bounded batches and run no second
+recall pass; batch sizes, reuse and failure handling are in
+[the runtime contract](runtime-contract.md).
 
 ## Dual-track record
 
