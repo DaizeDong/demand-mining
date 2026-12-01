@@ -43,19 +43,6 @@
       }
     },
     {
-      "artifact_id": "setup_reference_2",
-      "path_pattern": "products/.gitkeep",
-      "purpose": "Minimal companion setup reference or empty layout marker.",
-      "schema": "CONFIG.md; scripts/init_config.py.",
-      "producer": "Companion initialization or maintainer.",
-      "consumer_or_final_deliverable": "Configuration setup and restoration.",
-      "rebuild_or_restore": "Recreate from current source instructions.",
-      "retention_rule": {
-        "class": "rebuildable",
-        "rule": "Keep only a current useful reference or required empty container marker."
-      }
-    },
-    {
       "artifact_id": "setup_reference_3",
       "path_pattern": "pool/.gitkeep",
       "purpose": "Minimal companion setup reference or empty layout marker.",
@@ -1405,19 +1392,6 @@
     {
       "artifact_id": "legacy_variant_78",
       "path_pattern": "data/new_daemon_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].jsonl",
-      "purpose": "Historical operator helper, intermediate output or duplicated reference; outside the current runtime contract.",
-      "schema": "Legacy artifact; current source has no reader for this concrete filename family.",
-      "producer": "Historical manual collection, inspection or delivery workflow.",
-      "consumer_or_final_deliverable": "No current runtime consumer identified. Check pending recovery and selected final evidence before removal.",
-      "rebuild_or_restore": "Regenerate from retained canonical ledger/source inputs when possible; otherwise review unique evidence before retirement.",
-      "retention_rule": {
-        "class": "retired",
-        "rule": "Retirement candidate for a separately reviewed exact-hash plan after inactivity and recovery checks. Never removed by automatic corpus TTL."
-      }
-    },
-    {
-      "artifact_id": "legacy_reference_or_scratch_79",
-      "path_pattern": "data/_head.tmp",
       "purpose": "Historical operator helper, intermediate output or duplicated reference; outside the current runtime contract.",
       "schema": "Legacy artifact; current source has no reader for this concrete filename family.",
       "producer": "Historical manual collection, inspection or delivery workflow.",
