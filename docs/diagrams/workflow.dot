@@ -1,4 +1,4 @@
-// Scheduled demand workflow. Render both languages with: python docs/diagrams/render.py
+// Scheduled demand workflow. Render with skill-smith: python tools/render_diagrams.py <this repo>
 digraph workflow {
   graph [rankdir=LR, bgcolor="white", pad=0.16, nodesep=0.30, ranksep=0.25,
          fontname="Arial", splines=polyline];
