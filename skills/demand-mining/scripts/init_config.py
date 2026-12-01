@@ -36,7 +36,7 @@ SECRETS_README = """\
 
 Real secret values live here and are **gitignored** (see ../.gitignore). This is the default Mode B policy, not a prohibition on PRIVATE backup.
 Back them up out-of-band under Mode B. An explicitly selected Mode A may instead version them only in a PRIVATE repository and restore from that history. Restore on a new machine by copying the
-files back into this directory, then re-running `scripts/verify_config.py`.
+files back into this directory, then re-running `skills/demand-mining/scripts/verify_config.py`.
 
 Active storage mode: **B** (gitignored + out-of-band backup). Files MUST be UTF-8 without BOM.
 
@@ -96,8 +96,7 @@ def detect_skill():
 
 
 def write(path, content, force):
-    scripts = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                           "skills", "demand-mining", "scripts")
+    scripts = os.path.dirname(os.path.abspath(__file__))
     if scripts not in sys.path:
         sys.path.insert(0, scripts)
     from data_safety import check_destination
@@ -125,8 +124,7 @@ def main():
     a = ap.parse_args()
 
     skill = a.skill or detect_skill() or DEFAULT_SKILL
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                                  "skills", "demand-mining", "scripts"))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from config_paths import companion_root
     out = a.out or companion_root()
     if not out:
@@ -135,8 +133,7 @@ def main():
     slug = a.product
     if slug and not __import__("re").fullmatch(r"[a-zA-Z0-9_-]+", slug):
         raise ValueError("product slug must contain only letters, digits, hyphen or underscore")
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                                  "skills", "demand-mining", "scripts"))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from data_safety import check_destination
     check_destination(out)
 
@@ -169,7 +166,7 @@ def main():
     print("  2) Edit products/<slug>/priority.json to tune RICE/Kano/thresholds (deep-merged).")
     print("  3) Put real secrets in secrets/ (gitignored) or set DEMAND_MINING_PSEUDONYM_SALT.")
     print("  4) export %s=%s" % (env_var(skill), out))
-    print("  5) python scripts/verify_config.py   # doctor")
+    print("  5) python skills/demand-mining/scripts/verify_config.py   # doctor")
     return 0
 
 

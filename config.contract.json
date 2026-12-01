@@ -27,14 +27,14 @@
       "timezone"
     ],
     "initializer": {
-      "path": "scripts/init_config.py",
+      "path": "skills/demand-mining/scripts/init_config.py",
       "args": [
         "--out",
         "{output}"
       ]
     },
     "doctor": {
-      "path": "scripts/verify_config.py",
+      "path": "skills/demand-mining/scripts/verify_config.py",
       "args": []
     }
   }

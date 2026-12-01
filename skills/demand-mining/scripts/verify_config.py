@@ -38,8 +38,7 @@ def detect_skill():
 
 
 def discover(skill, override):
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                                  "skills", "demand-mining", "scripts"))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from config_paths import companion_root
     selected = companion_root(override)
     return (str(selected), "shared companion selection") if selected is not None else (None, None)
@@ -52,8 +51,8 @@ def ignore_policy_result(cfg):
     module, is reported as not checked instead of ending the whole verification early."""
     try:
         from companion_ignores import ignored_versioned
-        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                               "storage.contract.json"), encoding="utf-8") as stream:
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))))), "storage.contract.json"), encoding="utf-8") as stream:
             hidden = ignored_versioned(cfg, json.load(stream))
     except (ImportError, OSError, ValueError, RuntimeError) as exc:
         return False, "not checked: %s: %s" % (type(exc).__name__, exc)
@@ -77,7 +76,7 @@ def main():
     print("Discovery env var: %s" % env_var(skill))
     if not cfg:
         print("  [%s] config located -> none found." % FAIL)
-        print("       Set %s=<dir> or run: python scripts/init_config.py"
+        print("       Set %s=<dir> or run: python skills/demand-mining/scripts/init_config.py"
               % env_var(skill))
         return 1
     print("  resolved via %s -> %s" % (how, cfg))
@@ -90,8 +89,7 @@ def main():
         results.append((name, ok, detail))
 
     check("config dir exists", os.path.isdir(cfg))
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                                  "skills", "demand-mining", "scripts"))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from data_safety import check_destination, data_root
     from finalize import logical_identity
     from lib import load_config
