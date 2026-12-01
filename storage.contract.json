@@ -1325,19 +1325,6 @@
       }
     },
     {
-      "artifact_id": "legacy_variant_69",
-      "path_pattern": "data/delta_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_stat.err",
-      "purpose": "Historical operator helper, intermediate output or duplicated reference; outside the current runtime contract.",
-      "schema": "Legacy artifact; current source has no reader for this concrete filename family.",
-      "producer": "Historical manual collection, inspection or delivery workflow.",
-      "consumer_or_final_deliverable": "No current runtime consumer identified. Check pending recovery and selected final evidence before removal.",
-      "rebuild_or_restore": "Regenerate from retained canonical ledger/source inputs when possible; otherwise review unique evidence before retirement.",
-      "retention_rule": {
-        "class": "retired",
-        "rule": "Retirement candidate for a separately reviewed exact-hash plan after inactivity and recovery checks. Never removed by automatic corpus TTL."
-      }
-    },
-    {
       "artifact_id": "legacy_variant_70",
       "path_pattern": "data/dryrun_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_ledger.txt",
       "purpose": "Historical operator helper, intermediate output or duplicated reference; outside the current runtime contract.",
@@ -1416,19 +1403,6 @@
       }
     },
     {
-      "artifact_id": "legacy_variant_76",
-      "path_pattern": "data/run_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].err",
-      "purpose": "Historical operator helper, intermediate output or duplicated reference; outside the current runtime contract.",
-      "schema": "Legacy artifact; current source has no reader for this concrete filename family.",
-      "producer": "Historical manual collection, inspection or delivery workflow.",
-      "consumer_or_final_deliverable": "No current runtime consumer identified. Check pending recovery and selected final evidence before removal.",
-      "rebuild_or_restore": "Regenerate from retained canonical ledger/source inputs when possible; otherwise review unique evidence before retirement.",
-      "retention_rule": {
-        "class": "retired",
-        "rule": "Retirement candidate for a separately reviewed exact-hash plan after inactivity and recovery checks. Never removed by automatic corpus TTL."
-      }
-    },
-    {
       "artifact_id": "legacy_variant_78",
       "path_pattern": "data/new_daemon_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].jsonl",
       "purpose": "Historical operator helper, intermediate output or duplicated reference; outside the current runtime contract.",
@@ -1483,19 +1457,6 @@
     {
       "artifact_id": "legacy_reference_or_scratch_82",
       "path_pattern": "data/general_render.txt",
-      "purpose": "Historical operator helper, intermediate output or duplicated reference; outside the current runtime contract.",
-      "schema": "Legacy artifact; current source has no reader for this concrete filename family.",
-      "producer": "Historical manual collection, inspection or delivery workflow.",
-      "consumer_or_final_deliverable": "No current runtime consumer identified. Check pending recovery and selected final evidence before removal.",
-      "rebuild_or_restore": "Regenerate from retained canonical ledger/source inputs when possible; otherwise review unique evidence before retirement.",
-      "retention_rule": {
-        "class": "retired",
-        "rule": "Retirement candidate for a separately reviewed exact-hash plan after inactivity and recovery checks. Never removed by automatic corpus TTL."
-      }
-    },
-    {
-      "artifact_id": "legacy_reference_or_scratch_83",
-      "path_pattern": "data/grep.exe.stackdump",
       "purpose": "Historical operator helper, intermediate output or duplicated reference; outside the current runtime contract.",
       "schema": "Legacy artifact; current source has no reader for this concrete filename family.",
       "producer": "Historical manual collection, inspection or delivery workflow.",
@@ -1611,47 +1572,8 @@
       }
     },
     {
-      "artifact_id": "legacy_additional_0",
-      "path_pattern": "data/__pycache__/build_candidates_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_eod.cpython-*.pyc",
-      "purpose": "Historical operator helper, intermediate output or duplicated reference; outside the current runtime contract.",
-      "schema": "Legacy artifact; current source has no reader for this concrete filename family.",
-      "producer": "Historical manual collection, inspection or delivery workflow.",
-      "consumer_or_final_deliverable": "No current runtime consumer identified. Check pending recovery and selected final evidence before removal.",
-      "rebuild_or_restore": "Regenerate from retained canonical ledger/source inputs when possible; otherwise review unique evidence before retirement.",
-      "retention_rule": {
-        "class": "retired",
-        "rule": "Retirement candidate for a separately reviewed exact-hash plan after inactivity and recovery checks. Never removed by automatic corpus TTL."
-      }
-    },
-    {
-      "artifact_id": "legacy_additional_1",
-      "path_pattern": "data/__pycache__/eod_en_driver.cpython-*.pyc",
-      "purpose": "Historical operator helper, intermediate output or duplicated reference; outside the current runtime contract.",
-      "schema": "Legacy artifact; current source has no reader for this concrete filename family.",
-      "producer": "Historical manual collection, inspection or delivery workflow.",
-      "consumer_or_final_deliverable": "No current runtime consumer identified. Check pending recovery and selected final evidence before removal.",
-      "rebuild_or_restore": "Regenerate from retained canonical ledger/source inputs when possible; otherwise review unique evidence before retirement.",
-      "retention_rule": {
-        "class": "retired",
-        "rule": "Retirement candidate for a separately reviewed exact-hash plan after inactivity and recovery checks. Never removed by automatic corpus TTL."
-      }
-    },
-    {
       "artifact_id": "legacy_additional_2",
       "path_pattern": "data/discord_corpus_[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].jsonl",
-      "purpose": "Historical operator helper, intermediate output or duplicated reference; outside the current runtime contract.",
-      "schema": "Legacy artifact; current source has no reader for this concrete filename family.",
-      "producer": "Historical manual collection, inspection or delivery workflow.",
-      "consumer_or_final_deliverable": "No current runtime consumer identified. Check pending recovery and selected final evidence before removal.",
-      "rebuild_or_restore": "Regenerate from retained canonical ledger/source inputs when possible; otherwise review unique evidence before retirement.",
-      "retention_rule": {
-        "class": "retired",
-        "rule": "Retirement candidate for a separately reviewed exact-hash plan after inactivity and recovery checks. Never removed by automatic corpus TTL."
-      }
-    },
-    {
-      "artifact_id": "legacy_additional_3",
-      "path_pattern": "scripts",
       "purpose": "Historical operator helper, intermediate output or duplicated reference; outside the current runtime contract.",
       "schema": "Legacy artifact; current source has no reader for this concrete filename family.",
       "producer": "Historical manual collection, inspection or delivery workflow.",

@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use demand-mining, please cite it as below."
+title: demand-mining
+type: software
+authors:
+  - alias: DaizeDong
+abstract: "已发布产品每日用户需求挖掘+竞品/热点追踪+EOD 头脑风暴+RICE/Kano 量化迭代排序. Triggers: 需求挖掘, demand mining, 迭代建议, EOD 汇总."
+version: "0.7.1"
+license: MIT
+repository-code: "https://github.com/DaizeDong/demand-mining"
+url: "https://github.com/DaizeDong/demand-mining"
+references:
+  - type: software
+    title: skill-smith
+    authors:
+      - alias: DaizeDong
+    version: "0.2.0"
+    license: MIT
+    repository-code: "https://github.com/DaizeDong/skill-smith"
+    url: "https://github.com/DaizeDong/skill-smith"

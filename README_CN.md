@@ -7,6 +7,7 @@
 [![Status](https://img.shields.io/badge/status-v0.7.1%20demand%20workflow-green?style=flat)](ROADMAP.md)
 [![Languages](https://img.shields.io/badge/Languages-EN%20%2F%20CN-blue?style=flat)](#语言)
 [![Roadmap](https://img.shields.io/badge/Roadmap-v0.7.1-purple?style=flat)](ROADMAP.md)
+[![Built with skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet?style=flat)](https://github.com/DaizeDong/skill-smith)
 
 [English](README.md) | [中文版](README_CN.md)
 
@@ -154,6 +155,10 @@ A 78 · RICE=9 · 3证据
 - 隐性需求召回是死穴，靠持续扩充对抗 fixture 迭代提升。
 - Kano 为 LLM 代理，没有问卷依据。与真实论坛判断的校准仍需要明确范围的评估，
   本文不能证明评估正在进行或已经完成。
+
+## 致谢与引用
+
+本仓库用 [skill-smith](https://github.com/DaizeDong/skill-smith) v0.2.0 构建。脚手架和规范检查来自 skill-smith（MIT）；demand-mining 使用自己的 [LICENSE](LICENSE)。引用 demand-mining 请用 [CITATION.cff](CITATION.cff)（GitHub 上的 "Cite this repository"）。
 
 ## 语言
 

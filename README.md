@@ -7,6 +7,7 @@ A demand-analysis workflow for maintainers of shipped products. It collects Disc
 [![Status](https://img.shields.io/badge/status-v0.7.1%20demand%20workflow-green?style=flat)](ROADMAP.md)
 [![Languages](https://img.shields.io/badge/Languages-EN%20%2F%20CN-blue?style=flat)](#languages)
 [![Roadmap](https://img.shields.io/badge/Roadmap-v0.7.1-purple?style=flat)](ROADMAP.md)
+[![Built with skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet?style=flat)](https://github.com/DaizeDong/skill-smith)
 
 [English](README.md) | [中文版](README_CN.md)
 
@@ -174,6 +175,10 @@ collection, initialization and writes require the private repository prerequisit
 - Implicit-demand recall is the hard part; it improves by adding adversarial fixtures over time.
 - Kano is an LLM proxy (no survey). Calibration against real forum judgments still needs a scoped
   evaluation; this documentation does not establish that one is running or complete.
+
+## Acknowledgements and Citation
+
+Built with [skill-smith](https://github.com/DaizeDong/skill-smith) v0.2.0. The scaffold and conformance checks come from skill-smith (MIT); demand-mining keeps its own [LICENSE](LICENSE). To cite demand-mining, use [CITATION.cff](CITATION.cff) ("Cite this repository" on GitHub).
 
 ## Languages
 
