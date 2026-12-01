@@ -150,7 +150,7 @@
       "artifact_id": "automation_task_overrides",
       "path_pattern": "automation/tasks.local.json",
       "purpose": "Private machine choices for the tasks declared in automation/tasks.json.",
-      "schema": "background-task-core docs/skill-tasks.md: companion override",
+      "schema": "background-task-core skills/automation-management/reference/task-creation.md: companion override",
       "producer": "Reviewed operator configuration",
       "consumer_or_final_deliverable": "background-task-core install-skill",
       "rebuild_or_restore": "Restore the reviewed private configuration and its version history.",
