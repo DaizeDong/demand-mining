@@ -9,17 +9,14 @@ allowed-tools: Read, Glob, Grep, Bash, Agent, Skill, WebSearch, WebFetch
 This skill analyzes feedback for a shipped product: Discord collection and redaction, JTBD
 extraction, cross-day demand grouping, quantitative ranking, EOD review and authorized delivery.
 
-**Why it works this way.**
-- The model proposes; local code decides. Scoring, evidence admission, dedup and delivery state are
-  deterministic (`run.py`, `score.py`, `verify_gate.py`), so a ranking is reproducible and a fluent
-  proposal never becomes a demand on confidence alone.
-- Protect before interpreting. Redaction and HMAC pseudonyms run before any model or persistence.
-  They cover known patterns only, so real observations stay in the PRIVATE companion and egress is
-  checked again before delivery.
-- RICE (effort-adjusted order), Opportunity (unmet need), WSJF (urgency) and Kano (need type) answer
-  different questions and stay separate; combining them does not make uncertain inputs calibrated.
-  Distinct-author counts limit repeated-message inflation.
-- An empty day is a valid result once collection and classification have finished.
+**Invariants** (reasons and rejected alternatives: [PHILOSOPHY.md](../../PHILOSOPHY.md)).
+- The model proposes; local code decides. Scoring, evidence admission, dedup and delivery state run
+  in `run.py`, `score.py`, `dedup.py` and `verify_gate.py`, never in a model ranking.
+- Redact and pseudonymize before any model call or write; keep real observations in the PRIVATE
+  companion and check egress again before delivery.
+- Keep RICE, Opportunity, WSJF and Kano separate; count distinct authors, not messages.
+- Complete a run only on a confirmed delivery receipt; report an empty day once collection and
+  classification have finished.
 
 ## When to use / when to stop
 
