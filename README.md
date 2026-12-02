@@ -81,6 +81,7 @@ day prints `今日无合格新需求`.
 ## Documentation
 
 - [PHILOSOPHY.md](PHILOSOPHY.md)
+- [DATA.md](DATA.md)
 - [ROADMAP.md](ROADMAP.md)
 - [README_CN.md](README_CN.md)
 

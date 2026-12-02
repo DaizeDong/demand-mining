@@ -8,15 +8,17 @@
     },
     "docs/diagrams/": {
       "why": "README embeds the scheduled workflow, which readers cannot follow from prose alone",
-      "watch": ["skills/demand-mining/scripts/scheduled.py", "skills/demand-mining/scripts/finalize.py", "skills/demand-mining/scripts/push_card.py"]
-    }
-  },
-  "pending": {
+      "watch": [
+        "skills/demand-mining/scripts/scheduled.py",
+        "skills/demand-mining/scripts/finalize.py",
+        "skills/demand-mining/scripts/push_card.py"
+      ]
+    },
     "DATA.md": {
-      "why": "users initialize, restore and inspect the companion, and raw collection retention matters",
-      "until": "render_docs.py renders the companion layout table from storage.contract.json"
+      "why": "users initialize, restore and inspect the companion, and raw collection retention matters"
     }
   },
+  "pending": {},
   "declined": {
     "CONFIG.md": {
       "why": "setup, switching and restore live in the skill's config reference, which README links",

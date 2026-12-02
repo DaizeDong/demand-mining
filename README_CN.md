@@ -18,6 +18,7 @@
 
 - [README.md](README.md)：安装、示例输出和已知限制
 - [SKILL.md](skills/demand-mining/SKILL.md)：每一步怎么跑
+- [DATA.md](DATA.md)：私有数据放在哪、怎么初始化和恢复、哪些会自动过期
 - [ROADMAP.md](ROADMAP.md)：已承诺、还没做完的工作
 
 ## 致谢与引用
