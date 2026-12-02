@@ -75,6 +75,14 @@
       "DEMAND_MINING_DATA_DIR": {
         "type": "string",
         "description": "The companion's pool/ directory when DATA must be named directly; it must be that exact directory."
+      },
+      "CLAUDE_MACHINE_ROLE": {
+        "type": "string",
+        "description": "primary or secondary, read from the process and the user environment; a secondary machine causes no outside side effects."
+      },
+      "CLAUDE_MACHINE_ID": {
+        "type": "string",
+        "description": "This machine's fixed id, naming its lane in per-machine paths; unset raises instead of defaulting."
       }
     },
     "commands": {

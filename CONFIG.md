@@ -215,6 +215,8 @@ Resolved only inside a run, first present source first; never printed.
 | `DEMAND_MINING_REMINDER_CMD` | string | schedule-reminder CLI as a JSON list or shell string; defaults to the installed skill's reminder.py. |
 | `DEMAND_DISPLAY_CHANNEL` | string | Dashboard channel id used when the product sets no discord /display_channel. |
 | `DEMAND_MINING_DATA_DIR` | string | The companion's pool/ directory when DATA must be named directly; it must be that exact directory. |
+| `CLAUDE_MACHINE_ROLE` | string | primary or secondary, read from the process and the user environment; a secondary machine causes no outside side effects. |
+| `CLAUDE_MACHINE_ID` | string | This machine's fixed id, naming its lane in per-machine paths; unset raises instead of defaulting. |
 <!-- /generated:config-env -->
 
 ## Versions
