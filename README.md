@@ -7,6 +7,8 @@ ranked iteration suggestions with RICE, Opportunity, WSJF and Kano, and deliver 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Built with skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet?style=flat)](https://github.com/DaizeDong/skill-smith)
 
+English | [中文](README_CN.md)
+
 ## What It Is
 
 A Claude Code skill for the maintainer of a product with a Discord community. A REST tap and a
@@ -14,8 +16,8 @@ gateway daemon collect messages, redact them and pseudonymize authors before any
 A model proposes explicit and implicit (JTBD) demands; local code grounds every quote in the
 collected text, scores, deduplicates across days by distinct author, gates evidence and egress, and
 prepares an EOD brainstorm with Quick-win and Big-bet pools. A scheduled run delivers one ranked
-headline message a day and archives the full digest privately. Why it works this way and how each
-step runs are in [SKILL.md](skills/demand-mining/SKILL.md).
+headline message a day and archives the full digest privately. Why it works this way is in
+[PHILOSOPHY.md](PHILOSOPHY.md); how each step runs is in [SKILL.md](skills/demand-mining/SKILL.md).
 
 <p align="center">
   <a href="docs/diagrams/workflow.png"><img src="docs/diagrams/workflow.png" width="760" alt="Scheduled demand workflow: collect and redact, analyze and rank, check admission, save private artifacts, send through the authorized relay, and complete with a confirmed receipt or await reconciliation."></a>
@@ -73,8 +75,14 @@ day prints `今日无合格新需求`.
 - Observations the privacy screen keeps holding wait in `pool/quarantine/` for a person to replay or
   reject; there is no replay command.
 - Competitor status is supplied by the model, not collected, and a ranked demand is not linked to
-  the code that would implement it.
+  the code that would implement it ([ROADMAP.md](ROADMAP.md) R1, R3).
 - Kano and implicit-demand recall are model judgments without calibration against real outcomes.
+
+## Documentation
+
+- [PHILOSOPHY.md](PHILOSOPHY.md)
+- [ROADMAP.md](ROADMAP.md)
+- [README_CN.md](README_CN.md)
 
 ## Acknowledgements and Citation
 
