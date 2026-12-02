@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.1] - 2026-12-02
+
+### Changed
+- SKILL.md states its invariants as short imperatives, including completion only on a confirmed delivery receipt, and links PHILOSOPHY.md for the reasons.
+- Documentation: PHILOSOPHY.md, ROADMAP.md and the README_CN card are back, refreshed to current behavior; README links them.
+
 ## [1.0.0] - 2026-12-01
 
 Changes since `c610773`; earlier history is in git.
