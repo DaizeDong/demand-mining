@@ -13,6 +13,7 @@ import urllib.error
 from data_safety import atomic_json, data_root, file_lock, check_destination
 from finalize import digest, logical_identity, verify_manifest
 from lib import find_config_dir, load_config
+import skill_config
 from redact import safe_data, safe_text, privacy_coverage, ensure_stable_salt
 import dedup
 import pull_discord
@@ -543,6 +544,15 @@ def main():
     ap.add_argument("--log-dir", default=None)
     ap.add_argument("--preflight", action="store_true")
     args = ap.parse_args()
+    try:
+        return _main(args)
+    except skill_config.ConfigProblem as exc:
+        # A configuration that does not load writes nothing; the scheduler sees EX_TEMPFAIL.
+        print("%s: %s" % (type(exc).__name__, exc), file=sys.stderr)
+        return skill_config.EXIT_SCHEDULED
+
+
+def _main(args):
     if args.preflight:
         _, directory, destination, logs = preflight(args.config_dir, args.log_dir)
         print(json.dumps({"status": "ready", "config_dir": str(directory),
@@ -569,6 +579,8 @@ def main():
             stage = "execute"
             result = execute(args.config_dir, args.log_dir)
             result["retention"] = cleanup
+    except skill_config.ConfigProblem:
+        raise
     except Exception as exc:
         # Anything raised before execute() persists active.json would otherwise end as a bare
         # exit 1 with no trace: the scheduled wrapper's stderr goes to a hidden console.

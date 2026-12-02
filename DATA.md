@@ -3,20 +3,20 @@
 Read this to see where demand-mining keeps its real data, how to set up, inspect and restore that
 store, and what expires on its own. Every companion path, with its purpose, producer, consumer,
 retention class and restore rule, is declared in [storage.contract.json](storage.contract.json).
-Selection, layouts and first-time setup are in
-[reference/config.md](skills/demand-mining/reference/config.md).
+Every setting, its default and first-time setup are in [CONFIG.md](CONFIG.md).
 
 ## Where Data Lives
 
 Configuration, secrets and every runtime record live in one PRIVATE companion repository with an
 origin, never in this public repository. The `fleet_guards.runtime` resolver selects it from
-`DEMAND_MINING_DATA_DIR`, then `DEMAND_MINING_CONFIG`, then a proven sibling `<this repo>-config`.
-Runtime state sits under the companion's `pool/`; temporary collection material sits under `data/`.
+`--config-dir`, then `DEMAND_MINING_CONFIG`, then a proven sibling `<this repo>-config`.
+Configuration sits under the companion's `config/`, runtime state under `pool/`, and temporary
+collection material under `data/`.
 
 ## Reads Degrade, Writes Fail
 
-An offline preview (`run.py --in candidates.json --dry-run --no-ledger`) and the read-only helpers
-work without a companion, using `DEFAULT_CONFIG` in `scripts/lib.py`. Every writer needs the
+An offline preview (`run.py --in candidates.json --dry-run --no-ledger`) works without a companion,
+using the defaults in `config.schema.json`. Every writer needs the
 selected PRIVATE companion: a plain directory, a path inside this source tree or an explicit invalid
 selection stops the run with a message, and nothing falls back to this repository or to another
 directory.
@@ -24,8 +24,9 @@ directory.
 ## Initialize and Inspect
 
 1. Create the PRIVATE companion repository with an origin.
-2. Run `init_config.py --out <companion dir> --product <slug>`, then `verify_config.py`; the doctor
-   checks identity, schema and that no declared versioned artifact is Git-ignored.
+2. Run `config_cli.py init --config-dir <companion dir>`, add the product as [CONFIG.md](CONFIG.md)
+   shows, then `verify_config.py`; it checks the configuration, the run identity, the salt and that
+   no declared versioned artifact is Git-ignored.
 3. Run `scheduled.py --preflight` to check the collection and delivery dependencies without a model
    call.
 
@@ -48,6 +49,6 @@ Deleting a working-tree file does not remove it from the companion's history. Th
 
 Restore the companion, its credentials and the shared schedule-reminder ledger before enabling any
 writer, and restore the HMAC salt together with the pool that used it. To move to another companion,
-point `DEMAND_MINING_CONFIG` at it and clear `DEMAND_MINING_DATA_DIR` or set it to that companion's
-`pool/`. In both cases run the doctor and `scheduled.py --preflight` first, and reconcile pending
+point `DEMAND_MINING_CONFIG` at it or pass `--config-dir`, and clear `DEMAND_MINING_DATA_DIR` or set
+it to that companion's `pool/`. In both cases run the doctor and `scheduled.py --preflight` first, and reconcile pending
 delivery and checkpoint state before a new collection.

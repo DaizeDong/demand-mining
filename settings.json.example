@@ -1,0 +1,10 @@
+{
+  "product": "acmecorp",
+  "timezone": "Europe/Paris",
+  "ledger": {
+    "db_path": "/srv/acmecorp/reminders.db"
+  },
+  "backup": {
+    "enabled": true
+  }
+}

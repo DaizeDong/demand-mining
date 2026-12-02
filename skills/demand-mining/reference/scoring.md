@@ -71,7 +71,7 @@ cut) / Reverse. No survey → LLM light Kano proxy from tone.
 ## Reproducibility (the命门)
 
 `score.py` is pure: the same inputs rerun to byte-identical scores.
-Weights/thresholds/maps live in `priority.json` (change data, not code). The weight-regression gate
+Weights/thresholds/maps live in the product's `scoring` group (CONFIG.md; change data, not code). The weight-regression gate
 (`score.weight_regression_gate`) re-ranks a golden set under a proposed weight vector WITHOUT
 re-evaluating (the breakdown is persisted) and rules auto_pass / needs_review / block by Kendall-tau
 drift + push-floor churn. override budget ≤20%/day; golden-set drift >1 band pauses scoring.

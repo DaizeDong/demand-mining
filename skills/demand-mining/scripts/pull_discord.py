@@ -7,8 +7,8 @@ Privacy-first: every message is scrubbed by redact.py and the author id is HMAC-
 it is written, so raw PII never leaves this step (Architecture: redact-on-ingest, always first).
 
 Config-driven, no args needed for the daily run:
-  * channels + token come from the selected companion product (registry.json discord_channels /
-    .discord_token_ref, resolved via lib.find_config_dir). No secret is ever printed.
+  * channels + token come from the selected product's discord group (config/products/<slug>.json
+    channels and token_ref, read through lib.load_config). No secret is ever printed.
   * default window is the last `--since-hours` (72) of messages, enough for the cross-day dedup to
     RESURFACE/SUPPRESS; `--full` backfills the entire history (one-time).
 
@@ -23,14 +23,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import time
 import urllib.error
 import urllib.request
 from datetime import timedelta
 
-from lib import find_config_dir, load_config, read_bot_token, now_utc, parse_ts
+from lib import load_config, read_bot_token, now_utc, parse_ts
 from redact import pseudonymize, redact, safe_text
 from data_safety import check_destination
 
@@ -41,22 +40,11 @@ _HARD_CAP = 60000  # runaway backstop per channel; real pulls exhaust well befor
 def _load_wiring():
     """Return (channels, bot_token). channels = [{'id','name'}]. Raises with an init hint if the
     live tap is not wired (never silently degrades to reading nothing)."""
-    d = find_config_dir()
-    if not d:
-        raise SystemExit("pull_discord: no config dir (set DEMAND_MINING_CONFIG); tap not wired.")
-    reg = json.loads((d / "registry.json").read_text(encoding="utf-8-sig"))
-    selected = os.environ.get("DEMAND_MINING_PRODUCT") or load_config().get("product_id")
-    products = reg.get("products") or []
-    prod = next((item for item in products if item.get("slug") == selected), None) if selected else next(iter(products), None)
-    if prod is None:
-        raise ValueError("collection product is not registered")
-    chans = prod.get("discord_channels") or []
-    ref = prod.get("discord_token_ref")
-    if not chans or not ref:
-        raise SystemExit("pull_discord: product has no discord_channels/discord_token_ref; "
-                         "wire the live tap first (see registry.json).")
-    token = read_bot_token(ref, "pull_discord")
-    return chans, token
+    wiring = load_config().get("discord")
+    if not wiring:
+        raise SystemExit("pull_discord: the product has no discord group; wire the live tap first (CONFIG.md).")
+    token = read_bot_token(wiring["token_ref"], "pull_discord")
+    return list(wiring["channels"]), token
 
 
 def _get(cid, token, before=None):

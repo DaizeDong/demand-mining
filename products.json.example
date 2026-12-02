@@ -1,0 +1,221 @@
+{
+  "display_name": "AcmeCorp",
+  "discord": {
+    "guild": "100000000000000000",
+    "channels": [
+      {
+        "id": "100000000000000001",
+        "name": "general"
+      }
+    ],
+    "token_ref": "cv://example-record/bot_token",
+    "display_channel": "100000000000000002"
+  },
+  "scoring": {
+    "rice_weights": {
+      "reach": 1.0,
+      "impact": 1.0,
+      "confidence": 1.0,
+      "effort": 1.0
+    },
+    "impact_anchors": {
+      "massive": 3.0,
+      "high": 2.0,
+      "medium": 1.0,
+      "low": 0.5,
+      "minimal": 0.25
+    },
+    "confidence_map": {
+      "internal_explicit_multi": 1.0,
+      "internal_cluster_3plus": 0.8,
+      "cross_validated_multi": 0.8,
+      "single_implicit_or_external": 0.5,
+      "unverified_frontier": 0.3
+    },
+    "min_independent_sources": 2,
+    "effort_min": 0.5,
+    "effort_tbd_default": 2.0,
+    "rice_half_score": 6.0,
+    "opportunity_importance_max": 10.0,
+    "opportunity_satisfaction_max": 10.0,
+    "opportunity_high": 10.0,
+    "wsjf_high": 3.0,
+    "quickwin_effort_max": 3.0,
+    "time_criticality_anchors": {
+      "competitor_shipped": 13,
+      "competitor_building": 8,
+      "time_preference": 3,
+      "no_deadline": 1
+    },
+    "kano_must_be_to_tier0": true,
+    "urgency_score": {
+      "should": 1,
+      "need": 2,
+      "blocking": 3
+    },
+    "segment_score": {
+      "free": 1,
+      "pro": 2,
+      "team": 3,
+      "enterprise": 4
+    },
+    "dedup_cosine_threshold": 0.83,
+    "dedup_simhash_hamming": 3,
+    "candidate_merge_band": [
+      0.78,
+      0.83
+    ],
+    "min_score_to_archive": 40,
+    "min_score_to_push": 70,
+    "resurface_score_jump": 15,
+    "resurface_velocity_jump": 5.0,
+    "samples_cap": 30,
+    "weight_regression": {
+      "max_tau": 0.25,
+      "max_push_churn_frac": 0.2,
+      "catastrophic_tau": 0.6,
+      "catastrophic_churn_frac": 0.5
+    }
+  },
+  "taxonomy": [
+    {
+      "id": "onboarding",
+      "label": "Onboarding / activation",
+      "weight": 1.0,
+      "keywords": [
+        "onboard",
+        "setup",
+        "getting started",
+        "first time",
+        "signup",
+        "tutorial",
+        "新手",
+        "上手",
+        "注册"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "core-workflow",
+      "label": "Core workflow",
+      "weight": 1.1,
+      "keywords": [
+        "workflow",
+        "flow",
+        "step",
+        "process",
+        "main",
+        "core",
+        "流程"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "integrations",
+      "label": "Integrations / API",
+      "weight": 1.0,
+      "keywords": [
+        "integration",
+        "api",
+        "webhook",
+        "connect",
+        "import",
+        "export",
+        "sync",
+        "zapier",
+        "集成",
+        "对接"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "performance",
+      "label": "Performance / reliability",
+      "weight": 1.1,
+      "keywords": [
+        "slow",
+        "lag",
+        "crash",
+        "error",
+        "timeout",
+        "down",
+        "fail",
+        "bug",
+        "卡",
+        "崩",
+        "报错"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "pricing-plans",
+      "label": "Pricing / plans",
+      "weight": 1.0,
+      "keywords": [
+        "price",
+        "pricing",
+        "plan",
+        "cost",
+        "expensive",
+        "free tier",
+        "quota",
+        "limit",
+        "贵",
+        "收费",
+        "套餐"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ui-ux",
+      "label": "UI / UX",
+      "weight": 0.9,
+      "keywords": [
+        "ui",
+        "ux",
+        "design",
+        "confusing",
+        "hard to find",
+        "layout",
+        "dark mode",
+        "界面",
+        "难用"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "mobile",
+      "label": "Mobile / cross-platform",
+      "weight": 0.9,
+      "keywords": [
+        "mobile",
+        "ios",
+        "android",
+        "app",
+        "tablet",
+        "手机"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "other",
+      "label": "Other / uncategorized",
+      "weight": 0.8,
+      "keywords": [],
+      "enabled": true
+    }
+  ],
+  "push": {
+    "max_per_day": 5
+  },
+  "privacy": {
+    "raw_retention_days": 14,
+    "pseudo_map_retention_days": 7
+  },
+  "live": {
+    "high_confidence": 0.7,
+    "low_confidence": 0.4,
+    "summary_hour": 3
+  },
+  "competitors": []
+}

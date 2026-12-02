@@ -37,7 +37,7 @@ extraction, cross-day demand grouping, quantitative ranking, EOD review and auth
 ## Workflow (load one `reference/<shard>.md` per step)
 
 0. **Collect the live tap (deterministic)**, `scripts/pull_discord.py`. It reads the wired product's
-   Discord channels via the bot token (config: `registry.json` `discord_channels` + `discord_token_ref`;
+   Discord channels via the bot token (config: the product's `discord` group, `channels` + `token_ref`;
    Message Content Intent required) and emits a REDACTED corpus. The scheduler freezes the window from the prior completed cutoff; direct manual collection accepts
    `--since-hours`, while `--full` is an explicit backfill. Bots/webhooks/empty are skipped. The token is never
    printed. An unwired tap exits with an initialization hint. This is the scheduled collection path;
@@ -114,12 +114,15 @@ python scripts/run.py --in candidates.json --dry-run --no-ledger   # offline pre
 
 ## Config
 
-Load `reference/config.md` to set up, switch or restore the PRIVATE companion and for the fields
-each capability requires. Selection is `DEMAND_MINING_DATA_DIR`, then `DEMAND_MINING_CONFIG`, then
-the proven sibling; invalid explicit selections fail, and there is no public-repository fallback.
-Offline helpers may use `scripts/lib.py:DEFAULT_CONFIG`; per-product policy lives in
-`products/<slug>/priority.json`. Artifact ownership and retention are declared in the root
-`storage.contract.json`; recovery rules are in `reference/runtime-contract.md`.
+Read the root `CONFIG.md` to set up, switch or restore the PRIVATE companion, to change a setting,
+or after a release that bumps the config schema. `config.schema.json` defines every setting with its
+default; the companion holds a `settings` document (selected product, zone, ledger) and one
+`products` document per product (Discord wiring, scoring policy, taxonomy, delivery, retention),
+overrides only. Change values with `scripts/config_cli.py set`, never by hand-editing
+defaults into the files. `lib.load_config()` validates and fills defaults; there is no
+public-repository fallback, and only the offline preview runs on schema defaults. Artifact ownership
+and retention are declared in the root `storage.contract.json`; recovery rules are in
+`reference/runtime-contract.md`.
 
 A real empty day requires completed collection and classification. Reuse the saved logical
 identity, plan and receipt on retry. An uncertain send requires receipt reconciliation before

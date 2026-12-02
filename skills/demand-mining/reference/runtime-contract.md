@@ -24,15 +24,14 @@ failure like any other, not an unhandled `TimeoutExpired`.
 
 ## Configuration and DATA
 
-Initialize the PRIVATE companion repository before `scripts/init_config.py`. Configuration and
-DATA use the selection rules in [the configuration reference](config.md#companion-selection);
+Initialize the PRIVATE companion repository before `scripts/config_cli.py init`. Configuration and
+DATA use the selection rules in the root CONFIG.md;
 `DEMAND_MINING_DATA_DIR` must name that companion's exact `pool/` directory. Real output is
 versioned in the companion and never written inside the public tool, including ignored paths.
 
-Each real run needs `product_id` and an explicitly configured IANA `timezone` in
-the product priority configuration. Initialization writes `timezone: "UTC"`;
-existing configurations must add a zone. Preview-only pure functions can use
-UTC without configuration. The wrapper and runner use the same zone, including
+Each real run needs `settings /product` naming a product file, whose slug is the
+`product_id`, and an IANA `settings /timezone` (UTC by default). The offline preview
+uses UTC and the identity `uninitialized-preview`. The wrapper and runner use the same zone, including
 DST boundaries. The logical identity is `{product_id, timezone, date,
 source_window}`. A first scheduled collection starts at local midnight and ends
 at a frozen current UTC cutoff. Later daily runs start at the prior completed
@@ -57,7 +56,7 @@ runtime. Keep the companion repository PRIVATE; the commit-time Guards hooks are
 the publication gate.
 
 This applies to explicit archive/corpus/log paths, daemon output, run state,
-receipts and the existing shared ledger. `SCHEDULE_DB_PATH` or `ledger.db_path`
+receipts and the existing shared ledger. `SCHEDULE_DB_PATH` or `settings /ledger/db_path`
 must identify an existing, nonempty private shared store. Initialize that store
 explicitly with schedule-reminder before attaching Demand; every ledger operation,
 including reads and `init`, refuses a missing or empty database. No second
@@ -324,8 +323,7 @@ callers. Lock failure never permits an unlocked write.
 ### Live Daily Summaries
 
 The live bot's daily summary has its own product/zone-bound state and receipt.
-`live.summary_hour` is a local hour in the configured zone; the old
-`summary_hour_utc` key keeps its UTC-hour meaning when the local-hour key is absent.
+The product's `live /summary_hour` is a local hour in the configured zone.
 Summary grouping converts observation timestamps to the same zone. Unknown
 summary sends remain pending without automatic resend, including after a
 restart. `DemandBot.reconcile_daily_summary(actual_receipt)` accepts confirmed

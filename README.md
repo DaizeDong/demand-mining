@@ -3,9 +3,13 @@
 Daily demand mining for a shipped product: collect community feedback from Discord, turn it into
 ranked iteration suggestions with RICE, Opportunity, WSJF and Kano, and deliver one headline digest.
 
-[![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-orange?style=flat)](https://docs.anthropic.com/en/docs/claude-code)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Built with skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet?style=flat)](https://github.com/DaizeDong/skill-smith)
+<!-- generated:badges -->
+[![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
+[![Version: v1.0.1](https://img.shields.io/badge/Version-v1.0.1-blue)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Config Schema: v1](https://img.shields.io/badge/Config%20Schema-v1-informational)](CONFIG.md)
+[![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
+<!-- /generated:badges -->
 
 English | [中文](README_CN.md)
 
@@ -34,12 +38,15 @@ Trigger words: 需求挖掘, demand mining, 迭代建议, EOD 汇总, or the dai
 /plugin install github:DaizeDong/demand-mining
 ```
 
-Install the model-routing dependency with `pip install -r requirements.txt`, and the `fleet_guards`
-runtime that selects the companion with `pip install -e "$(git config --get fleet.guards)"`.
+Install the model-routing and schema-validation dependencies with `pip install -r requirements.txt`,
+and the `fleet_guards` runtime that selects the companion with
+`pip install -e "$(git config --get fleet.guards)"`.
 
-Real collection and every write need a PRIVATE companion repository with an origin; see
-[reference/config.md](skills/demand-mining/reference/config.md) for setup, the required fields per
-capability and switching. Scheduled tasks are declared in [automation/tasks.json](automation/tasks.json)
+Real collection and every write need a PRIVATE companion repository with an origin. Every setting is
+defined in [config.schema.json](config.schema.json) with its default; [CONFIG.md](CONFIG.md) lists
+them and shows setup (`config_cli.py init`, then one `set` per required value), the needs of each
+capability, switching and restore. An existing companion moves to a new schema with
+`config_cli.py migrate`. Scheduled tasks are declared in [automation/tasks.json](automation/tasks.json)
 and installed by background-task-core `install-skill`; machine choices go in the companion's
 `automation/tasks.local.json`.
 
@@ -80,6 +87,7 @@ day prints `今日无合格新需求`.
 
 ## Documentation
 
+- [CONFIG.md](CONFIG.md)
 - [PHILOSOPHY.md](PHILOSOPHY.md)
 - [DATA.md](DATA.md)
 - [ROADMAP.md](ROADMAP.md)

@@ -8,7 +8,7 @@ Send only non-private topics to research services, never private user messages.
 
 ## Lane 1, hotspots / public demand (consume, never re-collect)
 
-Read daily-hotspots' companion `opportunities.jsonl` (filter by the product's tracks/focus_topics)
+Read daily-hotspots' companion `opportunities.jsonl` (filter by the product's taxonomy tracks)
 or its digest "今日商业机会" block. **Only** when a demand cluster hits a product track that
 daily-hotspots did not cover that day do you补采 that narrow topic. Never re-run the
 gdelt/hn/PH fan-out (anti-pattern #2).
@@ -25,7 +25,7 @@ an explicit `below_sources` gap, never silently dropped.
 ## Lane 3, competitor gap (gated delegation to market-intel, ≤3-5 deep/day)
 
 Trigger gate (fail-closed) = {demand cluster evidence references a competitor name} OR {competitor
-public signal crosses a threshold} OR {weekly scheduled deep sweep}. `competitors.json` holds the
+public signal crosses a threshold} OR {weekly scheduled deep sweep}. The product's `competitors` list (CONFIG.md) holds the
 watchlist. Planned automated tracking includes changelog/release-note differences,
 G2/Capterra pros/cons, Product Hunt launches,
 twitterapi brand mentions + gdelt spikes (subagent + jq slice), competitor GitHub high-upvote/

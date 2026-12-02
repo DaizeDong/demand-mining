@@ -1,8 +1,12 @@
 # demand-mining
 
-[![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-orange?style=flat)](https://docs.anthropic.com/en/docs/claude-code)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Built with skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet?style=flat)](https://github.com/DaizeDong/skill-smith)
+<!-- generated:badges -->
+[![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
+[![Version: v1.0.1](https://img.shields.io/badge/Version-v1.0.1-blue)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Config Schema: v1](https://img.shields.io/badge/Config%20Schema-v1-informational)](CONFIG.md)
+[![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
+<!-- /generated:badges -->
 
 [English](README.md) | 中文
 
@@ -12,7 +16,7 @@
 
 它不是市场调研工具，也不是问卷平台，Kano 是模型给的判断，不是调查数据。
 
-安装：在 Claude Code 里运行 `/plugin install github:DaizeDong/demand-mining`，再按英文 [README](README.md) 装好依赖。真实采集和所有写入都需要一个带 origin 的 PRIVATE 伴生仓，配置方法见 [reference/config.md](skills/demand-mining/reference/config.md)。
+安装：在 Claude Code 里运行 `/plugin install github:DaizeDong/demand-mining`，再按英文 [README](README.md) 装好依赖。真实采集和所有写入都需要一个带 origin 的 PRIVATE 伴生仓，所有配置项及默认值都定义在 [config.schema.json](config.schema.json)，初始化、各功能所需配置和迁移见 [CONFIG.md](CONFIG.md)。
 
 更多文档：
 

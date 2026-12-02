@@ -4,7 +4,7 @@
 Everything here is a PURE function (no clock, no network) unless explicitly noted, so outputs
 are reproducible. Network/MCP/LLM work (Discord ingest,
 intent reading, JTBD interpretation, competitor deep-dive) lives in the SKILL.md orchestration
-layer, NOT here. This file holds: config discovery + defaults, entity normalization,
+layer, NOT here. This file holds: config loading, entity normalization,
 canonical_key, SimHash/Hamming/Jaccard, the three orthogonal prioritization frameworks
 (RICE / Opportunity-ODI / WSJF), Kano gating, distinct-author intensity, and time helpers.
 
@@ -29,8 +29,6 @@ except Exception:
 
 # --------------------------------------------------------------------------- config
 
-# The single tunable surface lives in the companion config repo. Discovery probe order mirrors
-# market-intel's companion convention so demand-mining-config can reuse the same machinery.
 CONFIG_ENV = "DEMAND_MINING_CONFIG"
 
 # Eight mutually-exclusive Stage-A intent labels (a message may carry >1). `chitchat` is the
@@ -43,101 +41,6 @@ INTENT_LABELS = ["feature_request", "bug_complaint", "pain_workaround", "competi
 DEMAND_LABELS = {"feature_request", "bug_complaint", "pain_workaround",
                  "competitor_compare", "pricing_objection"}
 
-DEFAULT_CONFIG = {
-    "schema_version": 1,
-    # Demand taxonomy / tracks: cluster + weight cosmetic-ranking aid (NOT a score multiplier here;
-    # the three axes below carry the ranking). Each track is keyword-seeded for the deterministic
-    # cluster hint; the real subject anchor is the canonical_key entity set.
-    "taxonomy": [
-        {"id": "onboarding", "label": "Onboarding / activation", "weight": 1.0,
-         "keywords": ["onboard", "setup", "getting started", "first time", "signup",
-                      "tutorial", "新手", "上手", "注册"], "enabled": True},
-        {"id": "core-workflow", "label": "Core workflow", "weight": 1.1,
-         "keywords": ["workflow", "flow", "step", "process", "main", "core", "流程"],
-         "enabled": True},
-        {"id": "integrations", "label": "Integrations / API", "weight": 1.0,
-         "keywords": ["integration", "api", "webhook", "connect", "import", "export",
-                      "sync", "zapier", "集成", "对接"], "enabled": True},
-        {"id": "performance", "label": "Performance / reliability", "weight": 1.1,
-         "keywords": ["slow", "lag", "crash", "error", "timeout", "down", "fail",
-                      "bug", "卡", "崩", "报错"], "enabled": True},
-        {"id": "pricing-plans", "label": "Pricing / plans", "weight": 1.0,
-         "keywords": ["price", "pricing", "plan", "cost", "expensive", "free tier",
-                      "quota", "limit", "贵", "收费", "套餐"], "enabled": True},
-        {"id": "ui-ux", "label": "UI / UX", "weight": 0.9,
-         "keywords": ["ui", "ux", "design", "confusing", "hard to find", "layout",
-                      "dark mode", "界面", "难用"], "enabled": True},
-        {"id": "mobile", "label": "Mobile / cross-platform", "weight": 0.9,
-         "keywords": ["mobile", "ios", "android", "app", "tablet", "手机"],
-         "enabled": True},
-        {"id": "other", "label": "Other / uncategorized", "weight": 0.8,
-         "keywords": [], "enabled": True},
-    ],
-    "focus_topics": ["activation friction", "competitor switch", "power-user workflow"],
-    # Hard mutes, clusters whose text matches these are dropped (spam/noise).
-    "exclude": ["airdrop giveaway", "promo code spam", "nsfw"],
-    "scoring": {
-        # ---- A) RICE (ordering / bang-for-buck), Intercom anchored scale, no free numerals.
-        "rice_weights": {"reach": 1.0, "impact": 1.0, "confidence": 1.0, "effort": 1.0},
-        "impact_anchors": {"massive": 3.0, "high": 2.0, "medium": 1.0,
-                           "low": 0.5, "minimal": 0.25},
-        # Confidence = mechanical function of (source tier × cross-validation count). NOT a guess.
-        # Keys: "<min_origins>+<has_internal_explicit?>". The gate maps independent_source_count>=2
-        # straight to the high band, encoding "≥2 independent sources = high confidence".
-        "confidence_map": {
-            "internal_explicit_multi": 1.0,   # internal explicit + >=2 independent origins
-            "internal_cluster_3plus": 0.8,    # single internal cluster, >=3 mentions
-            "cross_validated_multi": 0.8,     # >=2 independent origins (no internal-explicit): cross-validated
-            "single_implicit_or_external": 0.5,  # 1-2 complaints, or single external trend
-            "unverified_frontier": 0.3,       # pure unvalidated frontier
-        },
-        "min_independent_sources": 2,
-        # Effort is a clamped denominator (anti-pattern: small-divisor score explosions). TBD =>
-        # neutral placeholder until an engineering owner fills it; never silently a tiny number.
-        "effort_min": 0.5,            # person-weeks clamp floor (prevents /0.1 blowups)
-        "effort_tbd_default": 2.0,    # neutral when owner has not estimated yet
-        # ---- B) Opportunity / Gap (ODI, Ulwick): Importance + max(Importance - Satisfaction, 0).
-        # Importance & Satisfaction are 0-10 anchored; importance is double-weighted by the formula.
-        "opportunity_importance_max": 10.0,
-        "opportunity_satisfaction_max": 10.0,
-        # ---- C) Urgency (WSJF / velocity): (UBV + TimeCriticality + RiskReduction) / JobSize.
-        "urgency_fibonacci": [1, 2, 3, 5, 8, 13],
-        "time_criticality_anchors": {"competitor_shipped": 13, "competitor_building": 8,
-                                     "time_preference": 3, "no_deadline": 1},
-        # ---- D) Kano gate (orthogonal): must_be missing => Tier0 (immediate, score-decoupled).
-        "kano_levels": ["must_be", "performance", "delighter", "indifferent", "reverse"],
-        "kano_must_be_to_tier0": True,
-        # ---- intensity (need-weight, anti-vote-stuffing): summed per DISTINCT author only.
-        "urgency_score": {"should": 1, "need": 2, "blocking": 3},
-        "segment_score": {"free": 1, "pro": 2, "team": 3, "enterprise": 4},
-        # ---- dedup (two-gate, prevents false merges). Reuses daily-hotspots' validated constants.
-        "dedup_cosine_threshold": 0.83,
-        "dedup_simhash_hamming": 3,
-        "candidate_merge_band": [0.78, 0.83],   # boundary => human review, never auto-merge
-        # ---- tiering / push thresholds (RICE final, normalized 0-100).
-        "min_score_to_archive": 40,
-        "min_score_to_push": 70,
-        "flagship_score": 80,
-        "tier_bands": {"tier1": 80, "tier2": 60, "backlog": 40},  # >= band => that tier
-        # ---- evolution / cross-day.
-        "resurface_score_jump": 15,
-        "resurface_velocity_jump": 5.0,   # abs velocity jump (trend accel) that re-surfaces a demand
-        "lookback_days": 30,
-        "samples_cap": 30,
-        "fading_quiet_days": 5,
-        # ---- governance (self-evolve gates).
-        "override_budget": 0.2,
-        "golden_set_drift_band": 1,
-        "weight_regression": {"max_tau": 0.25, "max_push_churn_frac": 0.20,
-                              "catastrophic_tau": 0.6, "catastrophic_churn_frac": 0.5},
-    },
-    "push": {"channel": "discord-relay", "max_per_day": 5},
-    "delegation": {"market-intel": {"enabled": True, "scale": "standard", "daily_cap": 4},
-                   "daily-hotspots": {"enabled": True, "consume_archive": True}},
-    # privacy retention (days). Tier0 raw is short-TTL; the pool (redacted) is long-lived.
-    "privacy": {"raw_retention_days": 14, "pseudo_map_retention_days": 7},
-}
-
 
 def find_config_dir() -> Path | None:
     from config_paths import companion_root
@@ -145,101 +48,62 @@ def find_config_dir() -> Path | None:
 
 
 def read_bot_token(ref: str, who: str) -> str:
-    """Resolve the product's ``discord_token_ref`` (a ``cv://<record>/<credential>`` reference)
+    """Resolve the product's discord /token_ref (a ``cv://<record>/<credential>`` reference)
     through the credvault library at the moment of use. No file holds the token and the value is
     never printed; every failure exits with a value-free message."""
     if not isinstance(ref, str) or not ref.startswith("cv://"):
-        raise SystemExit(f"{who}: discord_token_ref must be a cv://<record>/<credential> reference")
+        raise SystemExit(f"{who}: discord /token_ref must be a cv://<record>/<credential> reference")
     try:
         import credvault  # noqa: PLC0415
     except ImportError:
-        raise SystemExit(f"{who}: discord_token_ref needs the credvault package, which {sys.executable} "
+        raise SystemExit(f"{who}: discord /token_ref needs the credvault package, which {sys.executable} "
                          "cannot import; install it with pip install -e <credvault>/python") from None
     try:
         token = credvault.get(ref).reveal().strip()
     except Exception as exc:  # every vault failure becomes one value-free message
-        raise SystemExit(f"{who}: cannot resolve discord_token_ref ({type(exc).__name__})") from None
+        raise SystemExit(f"{who}: cannot resolve discord /token_ref ({type(exc).__name__})") from None
     if not token:
-        raise SystemExit(f"{who}: discord_token_ref resolved to an empty credential")
+        raise SystemExit(f"{who}: discord /token_ref resolved to an empty credential")
     return token
 
 
-def _deep_merge(base: dict, over: dict) -> dict:
-    out = dict(base)
-    for k, v in (over or {}).items():
-        if isinstance(v, dict) and isinstance(out.get(k), dict):
-            out[k] = _deep_merge(out[k], v)
-        else:
-            out[k] = v
+def load_config() -> dict:
+    """The selected product's effective configuration as one plain dict.
+
+    The generated loader (skill_config.py) resolves the PRIVATE companion, checks its stamp,
+    validates config/settings.json and config/products/<slug>.json against config.schema.json and
+    fills every default; CONFIG.md lists each field. The dict is the product document plus
+    product_id (its slug), timezone, ledger and backup from settings. There is no fallback: a missing
+    companion raises skill_config.Uninitialized and an invalid one ConfigError or ConfigVersionError.
+    """
+    import skill_config
+    cfg = skill_config.load_config(__file__)
+    settings = skill_config.thaw(cfg.get("settings"))
+    slug = settings["product"]
+    products = cfg.collection("products")
+    if slug not in products:
+        raise skill_config.ConfigError(
+            "settings /product names no config/products/*.json document; add the product or run "
+            "python skills/demand-mining/scripts/config_cli.py set settings /product <slug>")
+    out = skill_config.thaw(products[slug])
+    out.update(product_id=slug, timezone=settings["timezone"], ledger=settings["ledger"],
+               backup=settings["backup"])
     return out
 
 
-def _product_dir(d: Path) -> Path | None:
-    """Resolve the active product dir under a companion-repo root via registry.json (first product).
-    Returns None if there is no registry / products layout (flat config)."""
-    reg = d / "registry.json"
-    if not reg.is_file():
-        return None
-    products = json.loads(reg.read_text(encoding="utf-8-sig")).get("products", [])
-    selected = os.environ.get("DEMAND_MINING_PRODUCT")
-    for p in products:
-        slug_ = p.get("slug")
-        if selected and slug_ != selected:
-            continue
-        if not isinstance(slug_, str) or not re.fullmatch(r"[a-zA-Z0-9_-]+", slug_):
-            raise ValueError("registry product slug is invalid")
-        product = d / "products" / slug_
-        if not product.is_dir():
-            raise ValueError(f"product config directory is missing: {product}")
-        return product
-    if selected:
-        raise ValueError("DEMAND_MINING_PRODUCT is not registered")
-    return None
-
-
-def load_config(explicit_path: str | None = None) -> dict:
-    """Probe for the tunable surface; deep-merge over DEFAULT_CONFIG. Never raises on absence, a
-    missing companion repo degrades to the built-in default set (documented). Supports two layouts:
-      * flat:        <dir>/priority.json (or watchlist.json)
-      * per-product: <dir>/registry.json -> products/<slug>/{priority,taxonomy}.json
-    So DEMAND_MINING_CONFIG may point at the repo ROOT (per-product) or directly at a product dir."""
-    out = json.loads(json.dumps(DEFAULT_CONFIG))  # deep copy baseline
-
-    def merge_file(p: Path):
-        nonlocal out
-        if p.is_file():
-            value = json.loads(p.read_text(encoding="utf-8-sig"))
-            if not isinstance(value, dict):
-                raise ValueError(f"config must be an object: {p}")
-            out = _deep_merge(out, value)
-
-    if explicit_path:
-        path = Path(explicit_path).expanduser()
-        if not path.is_file():
-            raise ValueError(f"explicit config file is missing: {path}")
-        merge_file(path)
-        return out
-
-    d = find_config_dir()
-    if not d:
-        return out
-    # flat layout at the probed dir
-    flat = False
-    for cand in (d / "priority.json", d / "watchlist.json"):
-        if cand.is_file():
-            merge_file(cand)
-            flat = True
-    # also merge a taxonomy.json at the same level if present
-    merge_file(d / "taxonomy.json")
-    # per-product layout (repo root with registry.json)
-    if not flat:
-        pd = _product_dir(d)
-        if pd:
-            out["product_id"] = pd.name
-            merge_file(pd / "priority.json")
-            merge_file(pd / "taxonomy.json")
-    if os.environ.get("DEMAND_MINING_TIMEZONE"):
-        out["timezone"] = os.environ["DEMAND_MINING_TIMEZONE"]
+def preview_config() -> dict:
+    """Schema defaults for a product with no identity: only an offline preview (run.py --dry-run
+    --no-ledger) uses this, and only when no companion exists. It writes nothing and delivers
+    nothing; logical_identity names the run uninitialized-preview."""
+    import skill_config
+    skill = skill_config.Skill(__file__)
+    raw = {"settings": {"product": "preview"}, "products": {"preview": {"display_name": "preview"}}}
+    view, problems = skill.effective(raw, {}, {})
+    if problems:
+        raise skill_config.ConfigError("; ".join(problems))
+    out = view["products"]["preview"]
+    out.update(product_id=None, display_name=None, timezone=view["settings"]["timezone"],
+               ledger=view["settings"]["ledger"], backup=view["settings"]["backup"])
     return out
 
 

@@ -1,0 +1,35 @@
+{
+  "transitions": [
+    {
+      "from": 0, "to": 1, "kind": "transform", "module": "0001_from_legacy.py",
+      "summary": "Adopt config.schema.json: registry.json and products/<slug>/*.json become config/settings.json and config/products/<slug>.json with overrides only; the flat layout, tracking.json and fields no code reads are retired, and timezone plus four scoring knobs gain defaults",
+      "legacy_markers": ["registry.json", "priority.json", "watchlist.json", "products/*/priority.json"],
+      "sources": ["registry.json", "priority.json", "watchlist.json", "taxonomy.json", "competitors.json",
+                  "tracking.json", "products/*/priority.json", "products/*/taxonomy.json",
+                  "products/*/product.json", "products/*/competitors.json"],
+      "legacy_env": [],
+      "retire": [
+        "/spec", "/config_mode", "/schema_version", "/comment", "/note", "/slug", "/product_id",
+        "/products/*/product_root", "/products/*/status", "/products/*/notes",
+        "/products/*/discord_message_content_intent", "/products/*/slug", "/products/*/display_name",
+        "/products/*/discord_guild", "/products/*/discord_token_ref", "/products/*/demand_display_channel",
+        "/products/*/discord_channels/*/id", "/products/*/discord_channels/*/name",
+        "/product_root", "/homepage", "/positioning", "/personas/*", "/value_props/*", "/roadmap_pointer",
+        "/docs/*", "/discord_guild", "/discord_token_ref", "/discord_channels/*/id", "/discord_channels/*/name",
+        "/competitors/*/name", "/competitors/*/url", "/competitors/*/category", "/competitors/*/how_competes",
+        "/competitors/*/tracking_source", "/competitors/*/last_reviewed",
+        "/focus_topics/*", "/exclude/*",
+        "/scoring/urgency_fibonacci/*", "/scoring/kano_levels/*", "/scoring/flagship_score",
+        "/scoring/tier_bands/tier1", "/scoring/tier_bands/tier2", "/scoring/tier_bands/backlog",
+        "/scoring/lookback_days", "/scoring/fading_quiet_days", "/scoring/override_budget",
+        "/scoring/golden_set_drift_band", "/push/channel",
+        "/delegation/market-intel/enabled", "/delegation/market-intel/scale", "/delegation/market-intel/daily_cap",
+        "/delegation/daily-hotspots/enabled", "/delegation/daily-hotspots/consume_archive",
+        "/delegation/daily_hotspots_archive", "/delegation/market_intel_deep_cap_per_day",
+        "/gap_phrases/*", "/sources/*/id", "/sources/*/kind", "/sources/*/weight", "/sources/*/freshness_days",
+        "/sources/*/enabled", "/sources/*/note", "/dedup/cosine", "/dedup/simhash_hamming",
+        "/dedup/candidate_band/*", "/retrieval_stack/*", "/hard_disabled/*"
+      ]
+    }
+  ]
+}

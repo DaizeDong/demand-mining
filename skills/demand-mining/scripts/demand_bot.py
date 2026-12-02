@@ -91,18 +91,16 @@ def _config_dir():
     return d
 
 
-def _wiring(d):
-    reg = json.loads((d / "registry.json").read_text(encoding="utf-8-sig"))
-    selected = os.environ.get("DEMAND_MINING_PRODUCT") or load_config().get("product_id")
-    prod = next((item for item in reg.get("products", []) if item.get("slug") == selected), None)
-    if prod is None:
-        raise ValueError("bot product is not registered")
-    token = read_bot_token(prod["discord_token_ref"], "demand_bot")
-    chans = {c["id"]: c.get("name", c["id"]) for c in (prod.get("discord_channels") or [])}
-    guild = prod.get("discord_guild")
-    display = prod.get("demand_display_channel") or os.environ.get("DEMAND_DISPLAY_CHANNEL")
-    product = prod.get("display_name") or prod.get("slug", "this product")
-    return token, chans, guild, display, product
+def _wiring(cfg):
+    """(token, channels, guild, display channel, product name) from the product's discord group."""
+    wiring = cfg.get("discord")
+    if not wiring:
+        raise SystemExit("demand_bot: the product has no discord group; wire the live tap first (CONFIG.md).")
+    token = read_bot_token(wiring["token_ref"], "demand_bot")
+    chans = {c["id"]: c["name"] for c in wiring["channels"]}
+    display = wiring.get("display_channel") or os.environ.get("DEMAND_DISPLAY_CHANNEL")
+    product = cfg.get("display_name") or cfg.get("product_id", "this product")
+    return token, chans, wiring["guild"], display, product
 
 
 # The installed llmcall interface owns routing, timeout and fallback policy.
@@ -275,9 +273,7 @@ class DemandBot(discord.Client):
         self.lo = float(cfg.get("live", {}).get("low_confidence", 0.4))
         # the admin channel gets APPENDED activity notes in real time (never an edited-in-place summary,
         # which used to clobber a reply), plus one full summary per configured local day.
-        live = cfg.get("live", {})
-        self.summary_hour = int(live.get("summary_hour", live.get("summary_hour_utc", 3)))
-        self.summary_hour_uses_utc = "summary_hour" not in live and "summary_hour_utc" in live
+        self.summary_hour = int(cfg.get("live", {}).get("summary_hour", 3))
 
     def log(self, m):
         sys.stdout.write(f"[{time.strftime('%H:%M:%S')}] {safe_text(m)}\n")
@@ -685,8 +681,7 @@ class DemandBot(discord.Client):
         identity = logical_identity(self.cfg)
         now = now_utc().astimezone(ZoneInfo(identity["timezone"]))
         today = now.date().isoformat()
-        hour = now_utc().hour if getattr(self, "summary_hour_uses_utc", False) else now.hour
-        if hour < self.summary_hour or not self.post_display or not self.display_id:
+        if now.hour < self.summary_hour or not self.post_display or not self.display_id:
             return
         if getattr(self, "_summary_settled", None) == today:
             return {"status": "confirmed", "date": today}
@@ -834,7 +829,7 @@ def _run(args) -> int:
     from finalize import logical_identity
     logical_identity(cfg)
     check_destination(d)
-    token, chans, guild, display, product = _wiring(d)
+    token, chans, guild, display, product = _wiring(cfg)
     poolp = pool.pool_path()
     bot = DemandBot(cfg, chans, guild, display, mode, args.interval, args.display_interval, poolp,
                     product=product)

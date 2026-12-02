@@ -1,4 +1,5 @@
 {
+  "schema_version": 1,
   "selected": {
     "ROADMAP.md": {
       "why": "committed public work on collection, quarantine replay, code linking and quality measurement"
@@ -19,10 +20,5 @@
     }
   },
   "pending": {},
-  "declined": {
-    "CONFIG.md": {
-      "why": "setup, switching and restore live in the skill's config reference, which README links",
-      "reopen": "config fields move into config.contract.json, or users need setup steps the config reference does not hold"
-    }
-  }
+  "declined": {}
 }

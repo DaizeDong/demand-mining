@@ -64,24 +64,3 @@ def selected_environment(root):
                 os.environ.pop(key, None)
             else:
                 os.environ[key] = value
-
-
-def storage_mode(root):
-    """Read the declared credential policy from secrets/README.md; a missing declaration is an error."""
-    import re
-    path = Path(root) / "secrets/README.md"
-    if not path.is_file():
-        raise ValueError("declare Active storage mode: A or B in secrets/README.md")
-    text = path.read_text(encoding="utf-8-sig")
-    declarations = re.findall(r"^\s*Active storage mode:\s*(.*)$", text, re.I | re.M)
-    if not declarations:
-        raise ValueError("declare Active storage mode: A or B in secrets/README.md")
-    modes = set()
-    for declaration in declarations:
-        match = re.match(r"(?:Mode\s+)?([AB])\b", declaration.strip(" *`"), re.I)
-        if not match:
-            raise ValueError("declare Active storage mode: A or B in secrets/README.md")
-        modes.add(match.group(1).upper())
-    if len(modes) != 1:
-        raise ValueError("conflicting credential storage modes")
-    return modes.pop()

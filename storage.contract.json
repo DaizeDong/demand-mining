@@ -8,7 +8,7 @@
       "path_pattern": ".companion",
       "purpose": "Explicit companion identity when Git configuration cannot establish convention-based discovery.",
       "schema": "One UTF-8 line containing demand-mining.",
-      "producer": "Operator initializing an existing PRIVATE companion.",
+      "producer": "skills/demand-mining/scripts/config_cli.py init, or the operator for an existing companion",
       "consumer_or_final_deliverable": "Shared Guards companion resolver.",
       "retention_rule": {
         "class": "core",
@@ -17,13 +17,91 @@
       "rebuild_or_restore": "Restore the verified companion revision or recreate the tool identity after checking the destination."
     },
     {
+      "artifact_id": "config-settings",
+      "path_pattern": "config/settings.json",
+      "purpose": "Owner-written run settings: the selected product, the local zone, the ledger store and the companion backup; absent keys take their schema defaults.",
+      "schema": "config.schema.json#/$defs/settings",
+      "producer": "The owner through skills/demand-mining/scripts/config_cli.py set, unset and migrate",
+      "consumer_or_final_deliverable": "skills/demand-mining/scripts/skill_config.py, read through scripts/lib.py load_config",
+      "rebuild_or_restore": "Restore from the PRIVATE companion history; the product and zone form the run identity, so restore them with the pool that used them.",
+      "retention_rule": {
+        "class": "core",
+        "rule": "Keep while the skill runs; change it only through config_cli.py."
+      }
+    },
+    {
+      "artifact_id": "config-products",
+      "path_pattern": "config/products/*.json",
+      "purpose": "One product per file, keyed by its slug: name, Discord wiring, ranking policy, taxonomy, delivery, retention, daemon thresholds and competitor watchlist; overrides only.",
+      "schema": "config.schema.json#/$defs/product",
+      "producer": "The owner through skills/demand-mining/scripts/config_cli.py set, unset and migrate",
+      "consumer_or_final_deliverable": "skills/demand-mining/scripts/skill_config.py, read through scripts/lib.py load_config, pull_discord.py and demand_bot.py",
+      "rebuild_or_restore": "Restore from the PRIVATE companion history; the slug is the product_id of every stored card and receipt.",
+      "retention_rule": {
+        "class": "core",
+        "rule": "Keep every product whose cards, runs or receipts remain in the pool; retire a product only after its state is retired."
+      }
+    },
+    {
+      "artifact_id": "config-stamp",
+      "path_pattern": ".skill-config.json",
+      "purpose": "The skill, schema version and release the configuration follows.",
+      "schema": "JSON object: skill, integer schema_version, release",
+      "producer": "skills/demand-mining/scripts/config_cli.py init and migrate --apply",
+      "consumer_or_final_deliverable": "skills/demand-mining/scripts/skill_config.py",
+      "rebuild_or_restore": "Restore from the PRIVATE companion history.",
+      "retention_rule": {
+        "class": "core",
+        "rule": "Keep while the companion is in use."
+      }
+    },
+    {
+      "artifact_id": "secret-pseudonym-salt",
+      "path_pattern": "secrets/pseudonym_hmac_salt",
+      "purpose": "Stable HMAC salt behind every author pseudonym in the pool.",
+      "schema": "Opaque bytes on one line; declared secret pseudonym_salt in config.schema.json",
+      "producer": "Companion maintainer, once at setup",
+      "consumer_or_final_deliverable": "scripts/redact.py, when DEMAND_MINING_PSEUDONYM_SALT is unset",
+      "rebuild_or_restore": "Restore the original from the PRIVATE companion history together with the pool; a new salt changes every pseudonymous identity.",
+      "retention_rule": {
+        "class": "core",
+        "rule": "Never apply corpus or pseudo-map TTL; keep while any pseudonym it produced remains."
+      }
+    },
+    {
+      "artifact_id": "secrets-readme",
+      "path_pattern": "secrets/README.md",
+      "purpose": "Secret names, accepted sources and the credential recovery runbook; never values.",
+      "schema": "Markdown; secret names follow x-config.secrets in config.schema.json",
+      "producer": "Companion maintainer; config_cli.py init writes the first version",
+      "consumer_or_final_deliverable": "The owner restoring or rotating credentials",
+      "rebuild_or_restore": "Restore from the PRIVATE companion history or regenerate the names with init on an empty companion.",
+      "retention_rule": {
+        "class": "rebuildable",
+        "rule": "Keep current with the declared secrets."
+      }
+    },
+    {
+      "artifact_id": "secrets-keep",
+      "path_pattern": "secrets/.gitkeep",
+      "purpose": "Keep the secrets directory in history.",
+      "schema": "Empty file",
+      "producer": "Companion maintainer",
+      "consumer_or_final_deliverable": "git",
+      "rebuild_or_restore": "Recreate an empty file.",
+      "retention_rule": {
+        "class": "rebuildable",
+        "rule": "Retire once a tracked secret keeps the directory."
+      }
+    },
+    {
       "artifact_id": "setup_reference_0",
       "path_pattern": "README.md",
-      "purpose": "Minimal companion setup reference or empty layout marker.",
-      "schema": "skills/demand-mining/reference/config.md; skills/demand-mining/scripts/init_config.py.",
-      "producer": "Companion initialization or maintainer.",
-      "consumer_or_final_deliverable": "Configuration setup and restoration.",
-      "rebuild_or_restore": "Recreate from current source instructions.",
+      "purpose": "Generated companion README: configuration, layout and tasks, rendered from the main repository's declarations.",
+      "schema": "Generated Markdown from config.schema.json, storage.contract.json and automation/tasks.json",
+      "producer": "skill-smith companion README generator, run from the main repository",
+      "consumer_or_final_deliverable": "The owner restoring or inspecting the companion",
+      "rebuild_or_restore": "Regenerate from the main repository's declarations.",
       "retention_rule": {
         "class": "rebuildable",
         "rule": "Keep only a current useful reference or required empty container marker."
@@ -33,7 +111,7 @@
       "artifact_id": "setup_reference_1",
       "path_pattern": ".gitignore",
       "purpose": "Minimal companion setup reference or empty layout marker.",
-      "schema": "skills/demand-mining/reference/config.md; skills/demand-mining/scripts/init_config.py.",
+      "schema": "Companion baseline written by skills/demand-mining/scripts/config_cli.py init; CONFIG.md.",
       "producer": "Companion initialization or maintainer.",
       "consumer_or_final_deliverable": "Configuration setup and restoration.",
       "rebuild_or_restore": "Recreate from current source instructions.",
@@ -46,104 +124,13 @@
       "artifact_id": "setup_reference_3",
       "path_pattern": "pool/.gitkeep",
       "purpose": "Minimal companion setup reference or empty layout marker.",
-      "schema": "skills/demand-mining/reference/config.md; skills/demand-mining/scripts/init_config.py.",
+      "schema": "Companion baseline written by skills/demand-mining/scripts/config_cli.py init; CONFIG.md.",
       "producer": "Companion initialization or maintainer.",
       "consumer_or_final_deliverable": "Configuration setup and restoration.",
       "rebuild_or_restore": "Recreate from current source instructions.",
       "retention_rule": {
         "class": "rebuildable",
         "rule": "Keep only a current useful reference or required empty container marker."
-      }
-    },
-    {
-      "artifact_id": "configuration_0",
-      "path_pattern": "registry.json",
-      "purpose": "Selected product identity, collection wiring, taxonomy and policy.",
-      "schema": "skills/demand-mining/reference/config.md; skills/demand-mining/scripts/lib.py: load_config and pull_discord.py: _load_wiring.",
-      "producer": "Companion maintainer and skills/demand-mining/scripts/init_config.py.",
-      "consumer_or_final_deliverable": "Collection, scoring, delegation, privacy checks and runtime preflight.",
-      "rebuild_or_restore": "Restore the reviewed configuration version with the state that depends on its identities.",
-      "retention_rule": {
-        "class": "core",
-        "rule": "Preserve current configuration and versions required to interpret unresolved work; retire obsolete copies only after their dependencies end."
-      }
-    },
-    {
-      "artifact_id": "configuration_1",
-      "path_pattern": "priority.json",
-      "purpose": "Selected product identity, collection wiring, taxonomy and policy.",
-      "schema": "skills/demand-mining/reference/config.md; skills/demand-mining/scripts/lib.py: load_config and pull_discord.py: _load_wiring.",
-      "producer": "Companion maintainer and skills/demand-mining/scripts/init_config.py.",
-      "consumer_or_final_deliverable": "Collection, scoring, delegation, privacy checks and runtime preflight.",
-      "rebuild_or_restore": "Restore the reviewed configuration version with the state that depends on its identities.",
-      "retention_rule": {
-        "class": "core",
-        "rule": "Preserve current configuration and versions required to interpret unresolved work; retire obsolete copies only after their dependencies end."
-      }
-    },
-    {
-      "artifact_id": "configuration_2",
-      "path_pattern": "watchlist.json",
-      "purpose": "Selected product identity, collection wiring, taxonomy and policy.",
-      "schema": "skills/demand-mining/reference/config.md; skills/demand-mining/scripts/lib.py: load_config and pull_discord.py: _load_wiring.",
-      "producer": "Companion maintainer and skills/demand-mining/scripts/init_config.py.",
-      "consumer_or_final_deliverable": "Collection, scoring, delegation, privacy checks and runtime preflight.",
-      "rebuild_or_restore": "Restore the reviewed configuration version with the state that depends on its identities.",
-      "retention_rule": {
-        "class": "core",
-        "rule": "Preserve current configuration and versions required to interpret unresolved work; retire obsolete copies only after their dependencies end."
-      }
-    },
-    {
-      "artifact_id": "configuration_3",
-      "path_pattern": "taxonomy.json",
-      "purpose": "Selected product identity, collection wiring, taxonomy and policy.",
-      "schema": "skills/demand-mining/reference/config.md; skills/demand-mining/scripts/lib.py: load_config and pull_discord.py: _load_wiring.",
-      "producer": "Companion maintainer and skills/demand-mining/scripts/init_config.py.",
-      "consumer_or_final_deliverable": "Collection, scoring, delegation, privacy checks and runtime preflight.",
-      "rebuild_or_restore": "Restore the reviewed configuration version with the state that depends on its identities.",
-      "retention_rule": {
-        "class": "core",
-        "rule": "Preserve current configuration and versions required to interpret unresolved work; retire obsolete copies only after their dependencies end."
-      }
-    },
-    {
-      "artifact_id": "configuration_4",
-      "path_pattern": "competitors.json",
-      "purpose": "Selected product identity, collection wiring, taxonomy and policy.",
-      "schema": "skills/demand-mining/reference/config.md; skills/demand-mining/scripts/lib.py: load_config and pull_discord.py: _load_wiring.",
-      "producer": "Companion maintainer and skills/demand-mining/scripts/init_config.py.",
-      "consumer_or_final_deliverable": "Collection, scoring, delegation, privacy checks and runtime preflight.",
-      "rebuild_or_restore": "Restore the reviewed configuration version with the state that depends on its identities.",
-      "retention_rule": {
-        "class": "core",
-        "rule": "Preserve current configuration and versions required to interpret unresolved work; retire obsolete copies only after their dependencies end."
-      }
-    },
-    {
-      "artifact_id": "configuration_5",
-      "path_pattern": "products/*/priority.json",
-      "purpose": "Selected product identity, collection wiring, taxonomy and policy.",
-      "schema": "skills/demand-mining/reference/config.md; skills/demand-mining/scripts/lib.py: load_config and pull_discord.py: _load_wiring.",
-      "producer": "Companion maintainer and skills/demand-mining/scripts/init_config.py.",
-      "consumer_or_final_deliverable": "Collection, scoring, delegation, privacy checks and runtime preflight.",
-      "rebuild_or_restore": "Restore the reviewed configuration version with the state that depends on its identities.",
-      "retention_rule": {
-        "class": "core",
-        "rule": "Preserve current configuration and versions required to interpret unresolved work; retire obsolete copies only after their dependencies end."
-      }
-    },
-    {
-      "artifact_id": "configuration_6",
-      "path_pattern": "products/*/taxonomy.json",
-      "purpose": "Selected product identity, collection wiring, taxonomy and policy.",
-      "schema": "skills/demand-mining/reference/config.md; skills/demand-mining/scripts/lib.py: load_config and pull_discord.py: _load_wiring.",
-      "producer": "Companion maintainer and skills/demand-mining/scripts/init_config.py.",
-      "consumer_or_final_deliverable": "Collection, scoring, delegation, privacy checks and runtime preflight.",
-      "rebuild_or_restore": "Restore the reviewed configuration version with the state that depends on its identities.",
-      "retention_rule": {
-        "class": "core",
-        "rule": "Preserve current configuration and versions required to interpret unresolved work; retire obsolete copies only after their dependencies end."
       }
     },
     {
@@ -157,19 +144,6 @@
       "retention_rule": {
         "class": "core",
         "rule": "Keep while the skill's tasks are installed; every key must name a task the manifest declares."
-      }
-    },
-    {
-      "artifact_id": "credentials",
-      "path_pattern": "secrets/**",
-      "purpose": "Private credentials, stable pseudonym salt and their setup references.",
-      "schema": "skills/demand-mining/reference/config.md; scripts/redact.py: _stable_salt. The Discord token is a cv:// discord_token_ref resolved from the credential vault, never a file here.",
-      "producer": "Companion maintainer or credential provisioning.",
-      "consumer_or_final_deliverable": "Authorized collection and stable author pseudonyms.",
-      "rebuild_or_restore": "Restore through the selected private credential backup policy; keep the salt consistent with stored author identities.",
-      "retention_rule": {
-        "class": "core",
-        "rule": "Do not apply corpus or pseudo-map TTL to credentials or the HMAC salt. Preserve until an explicit credential rotation or retirement is complete."
       }
     },
     {
@@ -439,19 +413,6 @@
       },
       "persistence": "transient",
       "transient_reason": "Local OS coordination; recovery state is stored separately in durable run and retention records."
-    },
-    {
-      "artifact_id": "product_competitor_watchlist",
-      "path_pattern": "products/*/competitors.json",
-      "purpose": "Optional current product competitor watchlist.",
-      "schema": "skills/demand-mining/reference/config.md and skills/demand-mining/reference/delegation.md.",
-      "producer": "Companion maintainer.",
-      "consumer_or_final_deliverable": "Product-specific delegation lane 3 research.",
-      "rebuild_or_restore": "Restore the reviewed product configuration from private history.",
-      "retention_rule": {
-        "class": "core",
-        "rule": "Preserve while this product is actively monitored; no automatic TTL."
-      }
     },
     {
       "artifact_id": "legacy_helper_scripts_0",
@@ -1559,19 +1520,6 @@
       }
     },
     {
-      "artifact_id": "tracking_configuration",
-      "path_pattern": "tracking.json",
-      "purpose": "Collection sources, disabled-source decisions and deduplication/delegation policy.",
-      "schema": "skills/demand-mining/scripts/verify_config.py: tracking.json checks; companion setup reference.",
-      "producer": "Companion maintainer.",
-      "consumer_or_final_deliverable": "Current configuration validation and reviewed collection policy.",
-      "rebuild_or_restore": "Restore the reviewed tracking configuration with the observations and source decisions it governs.",
-      "retention_rule": {
-        "class": "core",
-        "rule": "Preserve the selected tracking policy while collection or interpretation depends on it; change or retire it only after its source and policy dependencies are reconciled."
-      }
-    },
-    {
       "artifact_id": "reviewed-legacy-tmp-demand",
       "path_pattern": "data/logs/legacy-tmp-demand-20261006/*",
       "purpose": "Temporary preservation of historical output and a derived pool dump during legacy restoration review.",
@@ -1608,19 +1556,6 @@
       "retention_rule": {
         "class": "core",
         "rule": "Hold this exact mapping until necessary attribution and restoration references are losslessly preserved or explicitly terminated. No raw-corpus or pseudonym-map TTL applies merely from its filename; no new runtime writes to this legacy path."
-      }
-    },
-    {
-      "artifact_id": "product-context",
-      "path_pattern": "products/*/product.json",
-      "purpose": "Per-product identity, positioning and human context retained for interpretation and restoration.",
-      "schema": "Legacy product JSON; applicable identity and context fields require private reconciliation with current configuration.",
-      "producer": "Earlier per-product setup.",
-      "consumer_or_final_deliverable": "Operator product-context and restoration review; a current automatic file reader has not been proved.",
-      "rebuild_or_restore": "Restore original product context from PRIVATE history; registry wiring cannot reconstruct all context.",
-      "retention_rule": {
-        "class": "core",
-        "rule": "Preserve necessary identity, context and restoration evidence until reconciled with current per-product configuration or explicitly terminated. This declaration does not add a runtime reader or authorize collection for a product."
       }
     },
     {

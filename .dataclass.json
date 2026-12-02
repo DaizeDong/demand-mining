@@ -2,7 +2,7 @@
   "_comment": [
     "Every path in this repo belongs to exactly one class (fleet-guards docs/DATA_BOUNDARY.md).",
     "TOOL    = code, SKILL.md, docs, reference data, and metrics ABOUT THE SKILL. Public.",
-    "FIXTURE = synthetic test data. This repo ships no test suite, so the list is empty.",
+    "FIXTURE = synthetic config examples written by tools/make_fixtures.py from config.schema.json examples.",
     "DATA    = anything a REAL RUN produced. Versioned only in the PRIVATE companion. Lives in the private companion",
     "          config, resolved at runtime by fleet_guards.runtime.companion_resolver. This repo ships only the schema.",
     "data_sealed = a path that HELD real data, was purged, and must stay dead.",
@@ -19,6 +19,9 @@
     "skills/demand-mining/scripts/dump_general.txt",
     "skills/demand-mining/scripts/dump_lorestage-support.txt"
   ],
-  "fixture": [],
+  "fixture": [
+    "products.json.example",
+    "settings.json.example"
+  ],
   "_data_home": "PRIVATE companion pool/ by default, overridden by DEMAND_MINING_DATA_DIR; every actual destination is path-checked before writes. See skills/demand-mining/reference/runtime-contract.md."
 }

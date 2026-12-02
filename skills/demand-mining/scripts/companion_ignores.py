@@ -30,10 +30,7 @@ DEFAULT_CONTRACT = Path(__file__).resolve().parents[3] / "storage.contract.json"
 
 # Declared but deliberately ignored and never part of a backup, so ignoring them loses
 # no versioned history. Anything added here needs the same two facts.
-EXEMPT = {
-    # Mode B keeps credential values out of the companion history (init_config.py).
-    "credentials": "Mode B credential values; placed by the operator, never backed up",
-}
+EXEMPT = {}
 
 
 # What '**' expands to in the probes: one segment, and a file two levels below it. Probing

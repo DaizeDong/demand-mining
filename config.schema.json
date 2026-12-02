@@ -1,0 +1,965 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:skill-config:demand-mining",
+  "title": "Demand-Mining Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "settings"
+  ],
+  "properties": {
+    "settings": {
+      "$ref": "#/$defs/settings"
+    },
+    "products": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/product"
+      },
+      "description": "Products by slug."
+    }
+  },
+  "x-config": {
+    "schema_version": 1,
+    "skill": "demand-mining",
+    "discovery": {
+      "env": "DEMAND_MINING_CONFIG",
+      "sibling": "demand-mining-config"
+    },
+    "documents": {
+      "settings": {
+        "artifact": "config-settings"
+      },
+      "products": {
+        "artifact": "config-products"
+      }
+    },
+    "secrets": {
+      "pseudonym_salt": {
+        "sources": [
+          "env:DEMAND_MINING_PSEUDONYM_SALT",
+          "artifact:secret-pseudonym-salt"
+        ],
+        "description": "HMAC salt behind every author pseudonym; restore the original with the pool, never regenerate it during recovery"
+      }
+    },
+    "env": {
+      "DEMAND_MINING_NOW": {
+        "type": "string",
+        "description": "ISO-8601 instant that freezes the clock for replay and dry runs."
+      },
+      "SCHEDULE_NOW": {
+        "type": "string",
+        "description": "Shared frozen clock, read when DEMAND_MINING_NOW is unset."
+      },
+      "DEMAND_MINING_DRYRUN": {
+        "type": "string",
+        "description": "When set, delivery prints instead of sending; 1 also allows an ephemeral pseudonym salt."
+      },
+      "DEMAND_MINING_RELAY_CMD": {
+        "type": "string",
+        "description": "Delivery command as a JSON list or shell string; it receives the message as its last argument."
+      },
+      "SCHEDULE_RELAY_PY": {
+        "type": "string",
+        "description": "schedule-reminder relay script used when DEMAND_MINING_RELAY_CMD is unset."
+      },
+      "DEMAND_MINING_REMINDER_CMD": {
+        "type": "string",
+        "description": "schedule-reminder CLI as a JSON list or shell string; defaults to the installed skill's reminder.py."
+      },
+      "DEMAND_DISPLAY_CHANNEL": {
+        "type": "string",
+        "description": "Dashboard channel id used when the product sets no discord /display_channel."
+      },
+      "DEMAND_MINING_DATA_DIR": {
+        "type": "string",
+        "description": "The companion's pool/ directory when DATA must be named directly; it must be that exact directory."
+      }
+    },
+    "commands": {
+      "cli": "skills/demand-mining/scripts/config_cli.py"
+    }
+  },
+  "$defs": {
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Which product this companion runs, its local day, and machine-level delivery wiring.",
+      "required": [
+        "product",
+        "ledger",
+        "backup"
+      ],
+      "properties": {
+        "product": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "x-scope": "per-user",
+          "x-env": "DEMAND_MINING_PRODUCT",
+          "examples": [
+            "acmecorp"
+          ],
+          "description": "Slug of the product to run; it names a file config/products/<slug>.json."
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "default": "UTC",
+          "x-scope": "per-user",
+          "x-env": "DEMAND_MINING_TIMEZONE",
+          "examples": [
+            "Europe/Paris"
+          ],
+          "description": "IANA zone that defines the local day of a run, the digest date and the daily summary hour.",
+          "x-doc": "The product and the zone together form the run identity, so changing either starts a new identity for receipts and the daily summary marker."
+        },
+        "ledger": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The shared schedule-reminder store that owns idempotency, delivery and the watermark.",
+          "properties": {
+            "db_path": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null,
+              "x-scope": "per-machine",
+              "x-path": "external",
+              "x-env": "SCHEDULE_DB_PATH",
+              "examples": [
+                "/srv/acmecorp/reminders.db"
+              ],
+              "description": "Existing, nonempty PRIVATE schedule-reminder database; null leaves scheduled runs without a ledger, and they stop at the ledger stage.",
+              "x-doc": "demand-mining never creates this store; initialize it with schedule-reminder first."
+            }
+          }
+        },
+        "backup": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The companion snapshot taken after a scheduled run.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "x-scope": "per-machine",
+              "description": "Commit the companion after each scheduled run."
+            }
+          }
+        }
+      }
+    },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "One product the skill mines demand for, keyed by its slug (the file name). The slug is the product_id stored on every card, run and receipt, so renaming the file starts a new product history.",
+      "required": [
+        "display_name",
+        "scoring",
+        "push",
+        "privacy",
+        "live"
+      ],
+      "properties": {
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "x-scope": "shared",
+          "examples": [
+            "AcmeCorp"
+          ],
+          "description": "Product name used in classifier prompts and replies."
+        },
+        "discord": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The Discord live tap and scheduled collection; off while absent, and collection then stops with an initialization hint.",
+          "x-optional": true,
+          "required": [
+            "guild",
+            "channels",
+            "token_ref"
+          ],
+          "properties": {
+            "guild": {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "x-scope": "shared",
+              "examples": [
+                "100000000000000000"
+              ],
+              "description": "Discord server (guild) id the bot serves."
+            },
+            "channels": {
+              "type": "array",
+              "minItems": 1,
+              "x-scope": "shared",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "description": "One Discord channel the tap reads.",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9]+$",
+                    "x-scope": "shared",
+                    "examples": [
+                      "100000000000000001"
+                    ],
+                    "description": "Discord channel id."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "x-scope": "shared",
+                    "examples": [
+                      "general"
+                    ],
+                    "description": "Channel name used as the evidence source label."
+                  }
+                }
+              },
+              "description": "Channels read by pull_discord.py and the daemon."
+            },
+            "token_ref": {
+              "type": "string",
+              "pattern": "^cv://[^/\\s]+/[^/\\s]+$",
+              "x-scope": "shared",
+              "examples": [
+                "cv://example-record/bot_token"
+              ],
+              "description": "Vault reference cv://<record>/<credential> to the bot token; resolved by the credvault package at use, never stored here.",
+              "x-doc": "The bot needs the Message Content Intent. This field names where the token lives, never the token itself; an unresolved reference stops pull_discord.py and demand_bot.py with a value-free message."
+            },
+            "display_channel": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[0-9]+$",
+              "default": null,
+              "x-scope": "shared",
+              "examples": [
+                "100000000000000002"
+              ],
+              "description": "Admin channel for the live dashboard and the daily summary; null falls back to the DEMAND_DISPLAY_CHANNEL variable, and with neither the dashboard is off."
+            }
+          }
+        },
+        "scoring": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Ranking policy: RICE, Opportunity, WSJF, Kano, distinct-author intensity, dedup and the push and archive floors. Every value has a default; set only what you change.",
+          "required": [
+            "rice_weights",
+            "impact_anchors",
+            "confidence_map",
+            "time_criticality_anchors",
+            "urgency_score",
+            "segment_score",
+            "weight_regression"
+          ],
+          "properties": {
+            "rice_weights": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Multipliers applied to each RICE factor before the score is computed.",
+              "properties": {
+                "reach": {
+                  "type": "number",
+                  "default": 1.0,
+                  "x-scope": "shared",
+                  "description": "Multiplier on the RICE reach factor.",
+                  "minimum": 0
+                },
+                "impact": {
+                  "type": "number",
+                  "default": 1.0,
+                  "x-scope": "shared",
+                  "description": "Multiplier on the RICE impact factor.",
+                  "minimum": 0
+                },
+                "confidence": {
+                  "type": "number",
+                  "default": 1.0,
+                  "x-scope": "shared",
+                  "description": "Multiplier on the RICE confidence factor.",
+                  "minimum": 0
+                },
+                "effort": {
+                  "type": "number",
+                  "default": 1.0,
+                  "x-scope": "shared",
+                  "description": "Multiplier on the RICE effort factor.",
+                  "minimum": 0
+                }
+              }
+            },
+            "impact_anchors": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "The anchored Impact scale (Intercom): the model picks a label, never a number.",
+              "properties": {
+                "massive": {
+                  "type": "number",
+                  "default": 3.0,
+                  "x-scope": "shared",
+                  "description": "Impact value of the massive label.",
+                  "minimum": 0
+                },
+                "high": {
+                  "type": "number",
+                  "default": 2.0,
+                  "x-scope": "shared",
+                  "description": "Impact value of the high label.",
+                  "minimum": 0
+                },
+                "medium": {
+                  "type": "number",
+                  "default": 1.0,
+                  "x-scope": "shared",
+                  "description": "Impact value of the medium label.",
+                  "minimum": 0
+                },
+                "low": {
+                  "type": "number",
+                  "default": 0.5,
+                  "x-scope": "shared",
+                  "description": "Impact value of the low label.",
+                  "minimum": 0
+                },
+                "minimal": {
+                  "type": "number",
+                  "default": 0.25,
+                  "x-scope": "shared",
+                  "description": "Impact value of the minimal label.",
+                  "minimum": 0
+                }
+              }
+            },
+            "confidence_map": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Confidence bands, chosen mechanically from source tier and cross-validation count.",
+              "properties": {
+                "internal_explicit_multi": {
+                  "type": "number",
+                  "default": 1.0,
+                  "x-scope": "shared",
+                  "description": "Confidence of the internal_explicit_multi band.",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "internal_cluster_3plus": {
+                  "type": "number",
+                  "default": 0.8,
+                  "x-scope": "shared",
+                  "description": "Confidence of the internal_cluster_3plus band.",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "cross_validated_multi": {
+                  "type": "number",
+                  "default": 0.8,
+                  "x-scope": "shared",
+                  "description": "Confidence of the cross_validated_multi band.",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "single_implicit_or_external": {
+                  "type": "number",
+                  "default": 0.5,
+                  "x-scope": "shared",
+                  "description": "Confidence of the single_implicit_or_external band.",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unverified_frontier": {
+                  "type": "number",
+                  "default": 0.3,
+                  "x-scope": "shared",
+                  "description": "Confidence of the unverified_frontier band.",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            },
+            "min_independent_sources": {
+              "type": "integer",
+              "default": 2,
+              "x-scope": "shared",
+              "description": "Independent origins a demand needs before the gate admits it as corroborated.",
+              "minimum": 1
+            },
+            "effort_min": {
+              "type": "number",
+              "default": 0.5,
+              "x-scope": "shared",
+              "description": "Floor (person-weeks) that Effort is clamped to, so a tiny estimate cannot explode RICE.",
+              "exclusiveMinimum": 0
+            },
+            "effort_tbd_default": {
+              "type": "number",
+              "default": 2.0,
+              "x-scope": "shared",
+              "description": "Neutral Effort (person-weeks) used while nobody has estimated it.",
+              "exclusiveMinimum": 0
+            },
+            "rice_half_score": {
+              "type": "number",
+              "default": 6.0,
+              "x-scope": "shared",
+              "description": "Raw RICE value that maps to 50 on the 0-100 final score.",
+              "exclusiveMinimum": 0
+            },
+            "opportunity_importance_max": {
+              "type": "number",
+              "default": 10.0,
+              "x-scope": "shared",
+              "description": "Top of the anchored Importance scale in the Opportunity (ODI) score.",
+              "exclusiveMinimum": 0
+            },
+            "opportunity_satisfaction_max": {
+              "type": "number",
+              "default": 10.0,
+              "x-scope": "shared",
+              "description": "Top of the anchored Satisfaction scale in the Opportunity (ODI) score.",
+              "exclusiveMinimum": 0
+            },
+            "opportunity_high": {
+              "type": "number",
+              "default": 10.0,
+              "x-scope": "shared",
+              "description": "Opportunity score at or above which demand counts as high in the tier matrix and the Big-bet pool.",
+              "minimum": 0
+            },
+            "wsjf_high": {
+              "type": "number",
+              "default": 3.0,
+              "x-scope": "shared",
+              "description": "WSJF urgency at or above which a demand counts as urgent in the tier matrix.",
+              "minimum": 0
+            },
+            "quickwin_effort_max": {
+              "type": "number",
+              "default": 3.0,
+              "x-scope": "shared",
+              "description": "Largest Effort (person-weeks) a demand may have to land in the Quick-win pool.",
+              "minimum": 0
+            },
+            "time_criticality_anchors": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "WSJF Time Criticality anchors (Fibonacci).",
+              "properties": {
+                "competitor_shipped": {
+                  "type": "integer",
+                  "default": 13,
+                  "x-scope": "shared",
+                  "description": "Time Criticality when the case is competitor shipped.",
+                  "minimum": 0
+                },
+                "competitor_building": {
+                  "type": "integer",
+                  "default": 8,
+                  "x-scope": "shared",
+                  "description": "Time Criticality when the case is competitor building.",
+                  "minimum": 0
+                },
+                "time_preference": {
+                  "type": "integer",
+                  "default": 3,
+                  "x-scope": "shared",
+                  "description": "Time Criticality when the case is time preference.",
+                  "minimum": 0
+                },
+                "no_deadline": {
+                  "type": "integer",
+                  "default": 1,
+                  "x-scope": "shared",
+                  "description": "Time Criticality when the case is no deadline.",
+                  "minimum": 0
+                }
+              }
+            },
+            "kano_must_be_to_tier0": {
+              "type": "boolean",
+              "default": true,
+              "x-scope": "shared",
+              "description": "Send a missing or broken must-be (Kano) demand straight to Tier 0, whatever its score."
+            },
+            "urgency_score": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Per-author need weight by stated urgency; summed over distinct authors only.",
+              "properties": {
+                "should": {
+                  "type": "integer",
+                  "default": 1,
+                  "x-scope": "shared",
+                  "description": "Weight of a should-level mention.",
+                  "minimum": 0
+                },
+                "need": {
+                  "type": "integer",
+                  "default": 2,
+                  "x-scope": "shared",
+                  "description": "Weight of a need-level mention.",
+                  "minimum": 0
+                },
+                "blocking": {
+                  "type": "integer",
+                  "default": 3,
+                  "x-scope": "shared",
+                  "description": "Weight of a blocking-level mention.",
+                  "minimum": 0
+                }
+              }
+            },
+            "segment_score": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Per-author need weight by customer segment; summed over distinct authors only.",
+              "properties": {
+                "free": {
+                  "type": "integer",
+                  "default": 1,
+                  "x-scope": "shared",
+                  "description": "Weight of a free-segment author.",
+                  "minimum": 0
+                },
+                "pro": {
+                  "type": "integer",
+                  "default": 2,
+                  "x-scope": "shared",
+                  "description": "Weight of a pro-segment author.",
+                  "minimum": 0
+                },
+                "team": {
+                  "type": "integer",
+                  "default": 3,
+                  "x-scope": "shared",
+                  "description": "Weight of a team-segment author.",
+                  "minimum": 0
+                },
+                "enterprise": {
+                  "type": "integer",
+                  "default": 4,
+                  "x-scope": "shared",
+                  "description": "Weight of a enterprise-segment author.",
+                  "minimum": 0
+                }
+              }
+            },
+            "dedup_cosine_threshold": {
+              "type": "number",
+              "default": 0.83,
+              "x-scope": "shared",
+              "description": "Cosine similarity at or above which two demands merge automatically.",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "dedup_simhash_hamming": {
+              "type": "integer",
+              "default": 3,
+              "x-scope": "shared",
+              "description": "Largest SimHash Hamming distance that still counts as the same demand.",
+              "minimum": 0,
+              "maximum": 64
+            },
+            "candidate_merge_band": {
+              "type": "array",
+              "default": [
+                0.78,
+                0.83
+              ],
+              "x-scope": "shared",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "description": "Low and high cosine bounds of the review band: pairs inside it are held for a human, never auto-merged."
+            },
+            "min_score_to_archive": {
+              "type": "number",
+              "default": 40,
+              "x-scope": "shared",
+              "description": "Final score (0-100) a card needs to enter the archived digest.",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "min_score_to_push": {
+              "type": "number",
+              "default": 70,
+              "x-scope": "shared",
+              "description": "Final score (0-100) a card needs to be pushed in the daily headlines.",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "resurface_score_jump": {
+              "type": "number",
+              "default": 15,
+              "x-scope": "shared",
+              "description": "Final-score increase that re-surfaces an already pushed demand.",
+              "minimum": 0
+            },
+            "resurface_velocity_jump": {
+              "type": "number",
+              "default": 5.0,
+              "x-scope": "shared",
+              "description": "Velocity increase that re-surfaces an already pushed demand.",
+              "minimum": 0
+            },
+            "samples_cap": {
+              "type": "integer",
+              "default": 30,
+              "x-scope": "shared",
+              "description": "Evidence samples kept per demand in the pool.",
+              "minimum": 1
+            },
+            "weight_regression": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Limits a proposed change of RICE weights must stay within before it is accepted.",
+              "properties": {
+                "max_tau": {
+                  "type": "number",
+                  "default": 0.25,
+                  "x-scope": "shared",
+                  "description": "Largest Kendall-tau rank drift accepted for a weight change.",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "max_push_churn_frac": {
+                  "type": "number",
+                  "default": 0.2,
+                  "x-scope": "shared",
+                  "description": "Largest share of pushed cards a weight change may swap.",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "catastrophic_tau": {
+                  "type": "number",
+                  "default": 0.6,
+                  "x-scope": "shared",
+                  "description": "Rank drift that marks a weight change catastrophic.",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "catastrophic_churn_frac": {
+                  "type": "number",
+                  "default": 0.5,
+                  "x-scope": "shared",
+                  "description": "Push churn that marks a weight change catastrophic.",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          }
+        },
+        "taxonomy": {
+          "type": "array",
+          "default": [
+            {
+              "id": "onboarding",
+              "label": "Onboarding / activation",
+              "weight": 1.0,
+              "keywords": [
+                "onboard",
+                "setup",
+                "getting started",
+                "first time",
+                "signup",
+                "tutorial",
+                "新手",
+                "上手",
+                "注册"
+              ],
+              "enabled": true
+            },
+            {
+              "id": "core-workflow",
+              "label": "Core workflow",
+              "weight": 1.1,
+              "keywords": [
+                "workflow",
+                "flow",
+                "step",
+                "process",
+                "main",
+                "core",
+                "流程"
+              ],
+              "enabled": true
+            },
+            {
+              "id": "integrations",
+              "label": "Integrations / API",
+              "weight": 1.0,
+              "keywords": [
+                "integration",
+                "api",
+                "webhook",
+                "connect",
+                "import",
+                "export",
+                "sync",
+                "zapier",
+                "集成",
+                "对接"
+              ],
+              "enabled": true
+            },
+            {
+              "id": "performance",
+              "label": "Performance / reliability",
+              "weight": 1.1,
+              "keywords": [
+                "slow",
+                "lag",
+                "crash",
+                "error",
+                "timeout",
+                "down",
+                "fail",
+                "bug",
+                "卡",
+                "崩",
+                "报错"
+              ],
+              "enabled": true
+            },
+            {
+              "id": "pricing-plans",
+              "label": "Pricing / plans",
+              "weight": 1.0,
+              "keywords": [
+                "price",
+                "pricing",
+                "plan",
+                "cost",
+                "expensive",
+                "free tier",
+                "quota",
+                "limit",
+                "贵",
+                "收费",
+                "套餐"
+              ],
+              "enabled": true
+            },
+            {
+              "id": "ui-ux",
+              "label": "UI / UX",
+              "weight": 0.9,
+              "keywords": [
+                "ui",
+                "ux",
+                "design",
+                "confusing",
+                "hard to find",
+                "layout",
+                "dark mode",
+                "界面",
+                "难用"
+              ],
+              "enabled": true
+            },
+            {
+              "id": "mobile",
+              "label": "Mobile / cross-platform",
+              "weight": 0.9,
+              "keywords": [
+                "mobile",
+                "ios",
+                "android",
+                "app",
+                "tablet",
+                "手机"
+              ],
+              "enabled": true
+            },
+            {
+              "id": "other",
+              "label": "Other / uncategorized",
+              "weight": 0.8,
+              "keywords": [],
+              "enabled": true
+            }
+          ],
+          "x-scope": "shared",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label"
+            ],
+            "description": "One demand track.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]+$",
+                "x-scope": "shared",
+                "examples": [
+                  "onboarding"
+                ],
+                "description": "Stable track id stored on every card; 'other' is the fallback when no track matches."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "x-scope": "shared",
+                "examples": [
+                  "Onboarding / activation"
+                ],
+                "description": "Name shown in digests."
+              },
+              "weight": {
+                "type": "number",
+                "default": 1.0,
+                "x-scope": "shared",
+                "description": "Tie-breaker between tracks with the same keyword hits; not a score multiplier.",
+                "minimum": 0
+              },
+              "keywords": {
+                "type": "array",
+                "default": [],
+                "x-scope": "shared",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Lowercase keywords whose hits choose this track for a demand."
+              },
+              "enabled": {
+                "type": "boolean",
+                "default": true,
+                "x-scope": "shared",
+                "description": "Whether the track is offered at all."
+              }
+            }
+          },
+          "description": "Demand tracks used to cluster cards; the whole list replaces the default.",
+          "x-doc": "Keyword hits pick a track; ties go to the higher weight, then to list order. Keep an `other` track as the catch-all."
+        },
+        "push": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Daily headline delivery.",
+          "properties": {
+            "max_per_day": {
+              "type": "integer",
+              "default": 5,
+              "x-scope": "shared",
+              "description": "Most demands in the one daily headlines message.",
+              "minimum": 1
+            }
+          }
+        },
+        "privacy": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Retention of raw and pseudonym-map material in the companion.",
+          "properties": {
+            "raw_retention_days": {
+              "type": "integer",
+              "default": 14,
+              "x-scope": "shared",
+              "description": "Days temporary raw collection files are kept before retention removes them.",
+              "minimum": 1
+            },
+            "pseudo_map_retention_days": {
+              "type": "integer",
+              "default": 7,
+              "x-scope": "shared",
+              "description": "Days optional pseudonym maps are kept before retention removes them.",
+              "minimum": 1
+            }
+          }
+        },
+        "live": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The always-on daemon.",
+          "properties": {
+            "high_confidence": {
+              "type": "number",
+              "default": 0.7,
+              "x-scope": "shared",
+              "description": "Classifier confidence at or above which a live message becomes a demand at once.",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "low_confidence": {
+              "type": "number",
+              "default": 0.4,
+              "x-scope": "shared",
+              "description": "Classifier confidence below which a live message is dropped as not a demand.",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "summary_hour": {
+              "type": "integer",
+              "default": 3,
+              "x-scope": "shared",
+              "description": "Local hour (settings /timezone) after which the daemon posts the daily summary.",
+              "minimum": 0,
+              "maximum": 23
+            }
+          }
+        },
+        "competitors": {
+          "type": "array",
+          "default": [],
+          "x-scope": "shared",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "description": "One competitor on the watchlist.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "x-scope": "shared",
+                "examples": [
+                  "AcmeCorp"
+                ],
+                "description": "Competitor or product name used in research queries."
+              },
+              "url": {
+                "type": "string",
+                "default": "",
+                "x-scope": "shared",
+                "examples": [
+                  "https://example.com"
+                ],
+                "description": "Homepage or changelog URL; empty when unknown."
+              },
+              "how_competes": {
+                "type": "string",
+                "default": "",
+                "x-scope": "shared",
+                "description": "One line on where it overlaps with the product."
+              }
+            }
+          },
+          "description": "Competitor watchlist for an explicitly requested Lane 3 investigation (reference/delegation.md); keep it to ten or fewer."
+        }
+      }
+    }
+  }
+}

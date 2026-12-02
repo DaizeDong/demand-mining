@@ -31,7 +31,9 @@ import json
 import sys
 
 from lib import (canonical_key, extract_entities, intensity as compute_intensity, iso,
-                 load_config, now_utc, demand_id, merge_observations, observed_corroboration)
+                 load_config, now_utc, demand_id, merge_observations, observed_corroboration,
+                 preview_config)
+from skill_config import Uninitialized
 from redact import redact, pseudonymize, has_pii, safe_data
 from score import score_demand
 import dedup as dd
@@ -220,7 +222,12 @@ def main() -> int:
         raw = open(a.infile, encoding="utf-8").read() if a.infile else sys.stdin.buffer.read().decode("utf-8-sig", "replace")
         candidates = json.loads(raw or "[]")
 
-    cfg = load_config()
+    try:
+        cfg = load_config()
+    except Uninitialized:
+        if not (a.dry_run and a.no_ledger):
+            raise
+        cfg = preview_config()  # offline preview without a companion: schema defaults, no writes
     ledger = None if a.no_ledger else dd.LedgerClient(db_path=cfg.get("ledger", {}).get("db_path"),
                                         product_id=cfg.get("product_id") or cfg.get("slug"))
     if ledger is not None and not a.dry_run:
