@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.0.0] - 2026-12-02
+
+### Changed
+- Configuration is defined in `config.schema.json` (config schema 1): every setting the code reads, with its type, default, scope and override. A companion holds `config/settings.json` (selected product, zone, ledger, backup) and one `config/products/<slug>.json` per product (Discord wiring, scoring, taxonomy, delivery, retention, daemon thresholds, competitors), overrides only.
+- `lib.load_config()` uses the generated loader `skill_config.py`: it checks the companion stamp, validates both documents and fills defaults. Without a companion only the offline preview (`run.py --dry-run --no-ledger`) runs, on schema defaults.
+- `timezone` defaults to UTC, and `rice_half_score`, `opportunity_high`, `wsjf_high` and `quickwin_effort_max` have schema defaults equal to their former code fallbacks.
+- Owner commands live in `config_cli.py` (`init`, `set`, `unset`, `show`, `doctor`, `migrate`); `verify_config.py` adds the skill's runtime readiness checks. A scheduled run whose configuration does not load exits 75 and writes nothing.
+- Documentation: CONFIG.md is generated from the schema and lists every field; README badges are generated and show the version and config schema.
+
+### Migration
+- Run `python skills/demand-mining/scripts/config_cli.py migrate`, read the plan, then `migrate --apply --previous-release v1.0.1` and commit in the companion. Transition 0 to 1 converts `registry.json` and `products/<slug>/*.json` (or the flat layout) and retires `tracking.json`, `product.json` context, delegation settings and unread scoring keys; values equal to their defaults are not copied.
+
+### Removed
+- `init_config.py`, `config.contract.json`, `reference/config.md`, the flat companion layout, the `live.summary_hour_utc` alias and the `Active storage mode` declaration check.
+
 ## [1.0.1] - 2026-12-02
 
 ### Changed
