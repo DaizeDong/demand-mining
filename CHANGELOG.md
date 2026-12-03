@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.1] - 2026-12-02
+
+### Changed
+- Documentation: README.md now has a full Simplified Chinese copy, README_CN.md, and both carry a language switcher under the title. The creator language is recorded as `creator_language` in `.skill-profile.json`; the switcher, install command, documentation list and badges are rendered for both languages.
+- Configuration: `config.schema.json` and CONFIG.md declare the environment variables `CLAUDE_MACHINE_ROLE` and `CLAUDE_MACHINE_ID` the code already reads. No settings change and no migration is needed.
+
 ## [2.0.0] - 2026-12-02
 
 ### Changed
