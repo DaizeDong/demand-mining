@@ -4,9 +4,6 @@
     "ROADMAP.md": {
       "why": "committed public work on collection, quarantine replay, code linking and quality measurement"
     },
-    "README_CN.md": {
-      "why": "the daily digest is written in Chinese for Chinese-speaking maintainers"
-    },
     "docs/diagrams/": {
       "why": "README embeds the scheduled workflow, which readers cannot follow from prose alone",
       "watch": [
@@ -20,5 +17,6 @@
     }
   },
   "pending": {},
-  "declined": {}
+  "declined": {},
+  "creator_language": "zh-CN"
 }

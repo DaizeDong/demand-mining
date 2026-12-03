@@ -1,5 +1,9 @@
 # demand-mining
 
+<!-- generated:languages -->
+**English** | [简体中文](README_CN.md)
+<!-- /generated:languages -->
+
 Daily demand mining for a shipped product: collect community feedback from Discord, turn it into
 ranked iteration suggestions with RICE, Opportunity, WSJF and Kano, and deliver one headline digest.
 
@@ -10,8 +14,6 @@ ranked iteration suggestions with RICE, Opportunity, WSJF and Kano, and deliver 
 [![Config Schema: v1](https://img.shields.io/badge/Config%20Schema-v1-informational)](CONFIG.md)
 [![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
 <!-- /generated:badges -->
-
-English | [中文](README_CN.md)
 
 ## What It Is
 
@@ -34,9 +36,11 @@ Trigger words: 需求挖掘, demand mining, 迭代建议, EOD 汇总, or the dai
 
 ## Install
 
+<!-- generated:install -->
 ```text
 /plugin install github:DaizeDong/demand-mining
 ```
+<!-- /generated:install -->
 
 Install the model-routing and schema-validation dependencies with `pip install -r requirements.txt`,
 and the `fleet_guards` runtime that selects the companion with
@@ -87,11 +91,12 @@ day prints `今日无合格新需求`.
 
 ## Documentation
 
+<!-- generated:docs -->
 - [CONFIG.md](CONFIG.md)
-- [PHILOSOPHY.md](PHILOSOPHY.md)
 - [DATA.md](DATA.md)
+- [PHILOSOPHY.md](PHILOSOPHY.md)
 - [ROADMAP.md](ROADMAP.md)
-- [README_CN.md](README_CN.md)
+<!-- /generated:docs -->
 
 ## Acknowledgements and Citation
 
