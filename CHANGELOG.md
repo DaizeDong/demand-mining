@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.0.0] - 2026-12-04
+
+### Changed
+- Storage is one tree, `layout.json`, designed from what the skill does, with a description on every node; it replaces `storage.contract.json`. Code asks `scripts/storage.py` for an address (`demands`, `run-state`, `binding-eod`) and `fleet_guards.runtime.layout` decides the path. DATA.md shows the tree and now has a Chinese copy, DATA_CN.md.
+- The companion holds `config/`, `secrets/` and `data/`: the demand pool, one folder per run holding every part of it (handoff, scheduler record, classification batches, plan, state, cards, digest, manifest, receipt, cursor), one folder per product and time zone with the cursors of the scheduled run, direct runs and the daemon's daily summary, standalone card events, quarantine, logs, and `history/` for records of earlier releases.
+- Process locks, manual corpora, pseudonym maps and backup indexes live in the machine-local root `%LOCALAPPDATA%/skill-local/demand-mining-<id>`, outside every repository. Atomic writes stage in a sibling `*.tmp` file.
+- Paths stored in run records are relative to the companion root.
+- Retention expires only the machine-local `corpus` and `pseudo-maps` trees, by modification time, with `retention.py plan|expire`; the plan, receipt and registry files and their locks are gone.
+- `pull_discord.py --out NAME` writes into the local corpus tree. `run.py --archive-dir` and the `archive_dir` argument are removed.
+- The product slug must be lowercase (`settings /product`).
+
+### Migration
+- Pause DemandMiningDaemon and DemandMiningEOD, commit pending companion changes, then run `python skills/demand-mining/config/migrations/0002_layout.py` to read the plan and the same with `--apply`. It moves every file to its node, rewrites stored run paths and manifest hashes, writes the generated `.gitignore` and stamp (schema 2) and stages everything. Regenerate the companion README with skill-smith's `companion_readme.py`, review `git diff --cached`, commit, and reinstall the tasks (their health artifacts moved to `data/`).
+- `DEMAND_MINING_DATA_DIR` is retired and refused; set `DEMAND_MINING_CONFIG` to the companion root.
+
+### Removed
+- `storage.contract.json`, `config_paths.py`, `companion_ignores.py`, `retention_remove.ps1` and the doctor's ignore-policy check (the companion `.gitignore` is generated from the layout).
+
 ## [2.0.1] - 2026-12-02
 
 ### Changed
