@@ -7,7 +7,7 @@ To upgrade a companion after a release, run `python skills/demand-mining/scripts
 ## First Setup
 
 <!-- generated:config-setup -->
-Discovery: `--config-dir`, then `DEMAND_MINING_CONFIG`, then `DEMAND_MINING_DATA_DIR` when it ends in `data`, then a proven sibling `demand-mining-config`.
+Discovery: `--config-dir`, then `DEMAND_MINING_CONFIG`, then a proven sibling `demand-mining-config`; `DEMAND_MINING_DATA_DIR` is retired and refused.
 
 ```bash
 python skills/demand-mining/scripts/config_cli.py init --config-dir <private-clone>
