@@ -1,5 +1,8 @@
 {
   "schema_version": 1,
+  "paired": [
+    "DATA.md"
+  ],
   "selected": {
     "ROADMAP.md": {
       "why": "committed public work on collection, quarantine replay, code linking and quality measurement"
@@ -13,7 +16,7 @@
       ]
     },
     "DATA.md": {
-      "why": "users initialize, restore and inspect the companion, and raw collection retention matters"
+      "why": "users initialize, restore and inspect the companion tree, and raw collection retention matters"
     }
   },
   "pending": {},

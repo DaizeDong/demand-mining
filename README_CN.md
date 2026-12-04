@@ -10,7 +10,7 @@
 [![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
 [![Version: v2.0.1](https://img.shields.io/badge/Version-v2.0.1-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Config Schema: v1](https://img.shields.io/badge/Config%20Schema-v1-informational)](CONFIG.md)
+[![Config Schema: v2](https://img.shields.io/badge/Config%20Schema-v2-informational)](CONFIG.md)
 [![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
 <!-- /generated:badges -->
 
@@ -63,7 +63,7 @@ A 78 · RICE=9 · 3证据
 
 - 脱敏能覆盖结构化的个人数据，以及一些保守的人名和地址模式，但去不掉所有人名和私事，所以真实观察和报告只放在私有仓里。
 - 守护进程跑哪种模式由部署决定：`shadow` 只回复直接 @ 和私信。切到 `--mode live` 之前先检查部署。仓里有守护进程的代码，不代表服务在跑。
-- 被隐私筛查一再拦下的观察会留在 `pool/quarantine/`，等人来重放或驳回；目前没有重放命令。
+- 被隐私筛查一再拦下的观察会留在伴生仓的 `data/quarantine/`，等人来重放或驳回；目前没有重放命令。
 - 竞品动态由模型提供，不是采集来的；排好序的需求也还没有关联到实现它的代码（[ROADMAP.md](ROADMAP.md) R1、R3）。
 - Kano 和隐性需求的召回都是模型的判断，还没拿真实结果校准过。
 
@@ -71,7 +71,7 @@ A 78 · RICE=9 · 3证据
 
 <!-- generated:docs -->
 - [CONFIG.md](CONFIG.md)（英文）
-- [DATA.md](DATA.md)（英文）
+- [DATA_CN.md](DATA_CN.md)
 - [PHILOSOPHY.md](PHILOSOPHY.md)（英文）
 - [ROADMAP.md](ROADMAP.md)（英文）
 <!-- /generated:docs -->

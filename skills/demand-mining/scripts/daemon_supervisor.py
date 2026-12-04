@@ -24,7 +24,8 @@ import subprocess
 import sys
 import time
 from no_console import install_no_console_window_default, no_window_kwargs
-from data_safety import DestinationError, data_root, check_destination
+from data_safety import DestinationError, check_destination
+import storage
 from private_log import PrivateLog, PrivateLogError
 
 # The supervisor log path, once known, so a fatal exit can be recorded there.
@@ -134,7 +135,7 @@ def main() -> int:
             # Nothing below writes or launches before the config and log destinations are checked.
             check_destination(args.config_dir)
             if sup_path is None:
-                args.log_dir = args.log_dir or str(data_root() / "logs")
+                args.log_dir = args.log_dir or str(storage.path("logs"))
                 sup_path = _SUPERVISOR_LOG = os.path.join(args.log_dir, "supervisor.log")
             if sup_log is None:
                 sup_log = PrivateLog(sup_path)

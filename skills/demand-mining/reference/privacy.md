@@ -30,7 +30,7 @@ author token. This supports observation deduplication; it is pseudonymization,
 not proof that the retained evidence is anonymous.
 
 The salt resolver reads `DEMAND_MINING_PSEUDONYM_SALT` first, then
-`secrets/pseudonym_hmac_salt` in the configured PRIVATE companion. Real collection
+the `pseudonym-salt` secret node (`secrets/pseudonym-salt`) in the configured PRIVATE companion. Real collection
 requires stable configured bytes. The explicit offline dry-run mode can use an
 ephemeral salt. Never publish or log the configured salt. Restoring or rotating
 it requires attention to the author identities already stored in the pool.
@@ -57,18 +57,14 @@ pointers and HMAC author tokens. Raw conversation does not belong in the pool.
 Real configuration and runtime DATA reside in a versioned PRIVATE
 companion, outside the public source repository.
 
-`scripts/retention.py` implements the two `privacy` limits: raw collection
-material defaults to **14 days**, and explicitly registered optional pseudo-maps
-default to **7 days**. Declared raw areas cover `data/corpus*.json`, `data/raw/`,
-`data/chunks/`, `data/eod2_chunks/` and `data/eod3_chunks/`. Manual material under
-`data/manual-corpus/` and maps under `data/pseudo-maps/` require explicit
-registration; unknown historical files remain for review.
-
-The standalone retention runtime uses exact plans and SHA256 checks, with the
-companion path checks and runtime recovery/lock checks. It does
-not age-delete the pool, shared ledger, run receipts, pending checkpoints or
-the HMAC salt. The default interval is a runtime retention policy; this page
-does not promise an independent cron job.
+`scripts/retention.py` implements the two `privacy` limits on the machine-local
+temporary trees of the layout: corpora under `corpus/` (manual collection with
+`pull_discord.py --out`, or inputs dropped there by hand) expire after
+`/privacy/raw_retention_days` (default **14 days**), and optional pseudonym maps
+under `pseudo-maps/` after `/privacy/pseudo_map_retention_days` (default **7 days**),
+both by file modification time. Those trees sit outside every repository, so
+removing a file there removes the only copy. Nothing in the PRIVATE companion
+expires: the pool, run bundles, receipts, checkpoints and the HMAC salt are kept.
 
 Deleting a working-tree file does not remove its private Git history or backups.
 Neither encryption at rest nor full right-to-erasure handling is implemented by
@@ -77,21 +73,9 @@ author's evidence and reviewing every retained copy, including history.
 
 ## Retention Commands
 
-`retention.py plan` is read-only. `enforce` keeps one `current-plan.json` and one
-`latest-receipt.json` under `pool/retention/` and binds deletion to the exact plan
-bytes, file metadata and SHA256; a changed file needs a new plan. `register` takes an
-explicit `--path`, `--kind` and `--captured-at` Unix timestamp. Declared corpus and
-chunk files use their registered capture time, otherwise their modification time.
-Symbolic links, junctions and hardlinks fail the safety checks.
+`retention.py plan` lists the expired files and removes nothing; `retention.py expire`
+removes them and reports counts only. The scheduled run expires before collection.
+Symbolic links are skipped.
 
-The scheduled CLI runs retention before collection and holds the activity lock
-through finalization. It waits up to 10 minutes for the activity lock and up to 5
-minutes, on one deadline, for business locks the daemon holds. A business lock still
-held then defers cleanup with `business_lock_busy` and the EOD continues; nothing is
-removed under a held lock. Direct `retention.py` commands refuse at once.
-`pull_discord.py --out` uses the same lock and registers outputs in known raw areas;
-an output chosen elsewhere stays outside automatic expiry. Deferred and manual-review
-cases are reported as such, never as purged.
-
-[storage.contract.json](../../../storage.contract.json) states each companion path's
-purpose, retention rule and restore requirement.
+[layout.json](../../../layout.json) describes every node of the companion and of the
+machine-local root; [DATA.md](../../../DATA.md) shows the tree.

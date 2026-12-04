@@ -1,7 +1,7 @@
 """Local DATA path checks and durable writes for demand-mining.
 
-Where DATA lives is decided by companion resolution (config_paths), never an in-repo
-fallback: an uninitialized companion is a write error. A destination is refused only by
+Where DATA lives is decided by the repository's layout.json through storage.py, never an
+in-repo fallback: an uninitialized companion is a write error. A destination is refused only by
 local path checks that start no process: it must not be inside this public source tree,
 must not traverse parents or filesystem aliases (symbolic links, reparse points,
 hardlinked files) and must sit inside a Git worktree so the DATA stays versioned.
@@ -93,15 +93,6 @@ def check_destination(path):
     return {"path": str(target), "root": str(root)}
 
 
-def data_root():
-    from config_paths import data_directory
-    root = data_directory()
-    if root is None:
-        raise DestinationError("DATA is uninitialized; configure a PRIVATE companion repository")
-    check_destination(root)
-    return root
-
-
 def sync_directory(path):
     if os.name != "nt":
         fd = os.open(str(path), os.O_RDONLY)
@@ -116,8 +107,8 @@ def atomic_bytes(path, content):
     path = Path(admission["path"])
     path.parent.mkdir(parents=True, exist_ok=True)
     import uuid
-    name = Path(admission["root"]) / ".staging" / ("atomic-" + uuid.uuid4().hex + ".tmp")
-    name.parent.mkdir(parents=True, exist_ok=True)
+    # A sibling temporary file stays on the target's volume, so the replace is atomic; *.tmp is ignored.
+    name = path.with_name("." + path.name + "." + uuid.uuid4().hex + ".tmp")
     fd = os.open(name, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     temporary_identity = os.fstat(fd)
     try:
@@ -149,9 +140,14 @@ def atomic_json(path, value):
 
 
 @contextmanager
-def file_lock(path, timeout=30.0, *, create=True):
-    """OS-owned exclusive lock; process exit releases it, contention never bypasses it."""
-    path = Path(check_destination(path)["path"])
+def file_lock(target=None, timeout=30.0, *, name=None, create=True):
+    """OS-owned exclusive lock on a companion file or folder (or a named resource).
+
+    The lock file lives in the machine-local `locks` tree, never beside the data; process exit
+    releases it and contention never bypasses it.
+    """
+    from storage import lock_path
+    path = Path(_unaliased_path(lock_path(target, name)))
     if create:
         path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a+b" if create else "r+b") as handle:

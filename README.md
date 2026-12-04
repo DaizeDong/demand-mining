@@ -11,7 +11,7 @@ ranked iteration suggestions with RICE, Opportunity, WSJF and Kano, and deliver 
 [![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
 [![Version: v2.0.1](https://img.shields.io/badge/Version-v2.0.1-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Config Schema: v1](https://img.shields.io/badge/Config%20Schema-v1-informational)](CONFIG.md)
+[![Config Schema: v2](https://img.shields.io/badge/Config%20Schema-v2-informational)](CONFIG.md)
 [![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
 <!-- /generated:badges -->
 
@@ -83,7 +83,7 @@ day prints `今日无合格新需求`.
   not remove every name or private fact, so real observations and reports stay private.
 - Daemon mode is a deployment choice: `shadow` replies only to direct mentions and DMs. Review the
   deployment before `--mode live`. Daemon code being present does not mean a service is running.
-- Observations the privacy screen keeps holding wait in `pool/quarantine/` for a person to replay or
+- Observations the privacy screen keeps holding wait in the companion's `data/quarantine/` for a person to replay or
   reject; there is no replay command.
 - Competitor status is supplied by the model, not collected, and a ranked demand is not linked to
   the code that would implement it ([ROADMAP.md](ROADMAP.md) R1, R3).

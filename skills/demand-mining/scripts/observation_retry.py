@@ -11,7 +11,7 @@ record_failure() reports whether the visible state changed (first failure or a d
 error), and callers log only then.
 
 An observation held by the privacy screen PRIVACY_HOLD_LIMIT times is moved to
-`<pool dir>/quarantine/` in the PRIVATE companion instead of being retried again. The
+the companion's `quarantine` node instead of being retried again. The
 record keeps the ingest-redacted observation so an operator can review and replay it;
 nothing is discarded. The quarantine write uses the same destination checks as every other
 DATA write and raises when they fail, in which case the observation stays pending.
@@ -21,11 +21,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from pathlib import Path
 
 RETRY_CAP_SECONDS = 3600.0
 PRIVACY_HOLD_LIMIT = 8
-QUARANTINE_DIR = "quarantine"
 QUARANTINE_SCHEMA = "demand-mining/privacy-quarantine/v1"
 
 
@@ -74,17 +72,17 @@ class RetryBackoff:
         return self.privacy_holds >= PRIVACY_HOLD_LIMIT
 
 
-def quarantine_path(pool_path, record):
+def quarantine_path(record):
+    import storage
     identity = record.get("observation", {}).get("observation_id") or json.dumps(
         record.get("observation", {}), sort_keys=True, ensure_ascii=False, default=str)
-    name = "privacy-hold-" + hashlib.sha256(str(identity).encode("utf-8")).hexdigest()[:32] + ".json"
-    return Path(pool_path).parent / QUARANTINE_DIR / name
+    return storage.path("quarantine", hold=hashlib.sha256(str(identity).encode("utf-8")).hexdigest()[:32])
 
 
-def quarantine_observation(pool_path, record, *, writer=None):
+def quarantine_observation(record, *, writer=None):
     """Persist one held observation in the companion; raises if that is refused."""
     if writer is None:
         from data_safety import atomic_json as writer
-    path = quarantine_path(pool_path, record)
+    path = quarantine_path(record)
     writer(path, {"schema": QUARANTINE_SCHEMA, **record})
     return path

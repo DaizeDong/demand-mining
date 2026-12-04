@@ -26,16 +26,10 @@ from datetime import timedelta
 from pathlib import Path
 
 from lib import find_config_dir, is_cut, iso, load_config, now_utc, parse_ts
-from data_safety import atomic_bytes, data_root, check_destination
+from data_safety import atomic_bytes
 from score import domain_factors, domain_factor_text
 
 CATCHUP_CAP = 30
-
-
-def resolve_archive_dir(explicit: str | None = None) -> Path:
-    if explicit:
-        return Path(check_destination(explicit)["path"])
-    return data_root()
 
 
 # --------------------------------------------------------------------------- brainstorm structure
@@ -310,14 +304,10 @@ def build_headlines(cards: list[dict], coverage: dict | None = None, date: str |
     return "\n".join(lines)
 
 
-def write_digest_file(markdown: str, archive_dir: str | None = None,
-                      date: str | None = None) -> Path:
-    date = date or now_utc().date().isoformat()
-    base = resolve_archive_dir(archive_dir) / "digests" / date[:4]
-    path = base / f"{date}.md"
+def write_digest_file(markdown: str, path) -> Path:
+    """Write the full redacted digest of one run to its run-digest node."""
     from redact import safe_text
-    atomic_bytes(path, safe_text(markdown).encode("utf-8"))
-    return path
+    return atomic_bytes(path, safe_text(markdown).encode("utf-8"))
 
 
 def register_digest_item(ledger, date: str | None = None, summary: str = "", identity=None) -> dict:

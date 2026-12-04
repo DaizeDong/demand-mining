@@ -43,7 +43,7 @@ DEMAND_LABELS = {"feature_request", "bug_complaint", "pain_workaround",
 
 
 def find_config_dir() -> Path | None:
-    from config_paths import companion_root
+    from storage import companion_root
     return companion_root()
 
 

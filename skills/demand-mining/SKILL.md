@@ -120,9 +120,9 @@ default; the companion holds a `settings` document (selected product, zone, ledg
 `products` document per product (Discord wiring, scoring policy, taxonomy, delivery, retention),
 overrides only. Change values with `scripts/config_cli.py set`, never by hand-editing
 defaults into the files. `lib.load_config()` validates and fills defaults; there is no
-public-repository fallback, and only the offline preview runs on schema defaults. Artifact ownership
-and retention are declared in the root `storage.contract.json`; recovery rules are in
-`reference/runtime-contract.md`.
+public-repository fallback, and only the offline preview runs on schema defaults. Where every file
+lives is the root `layout.json` tree (code asks `scripts/storage.py` for an address, never a path);
+recovery rules are in `reference/runtime-contract.md`.
 
 A real empty day requires completed collection and classification. Reuse the saved logical
 identity, plan and receipt on retry. An uncertain send requires receipt reconciliation before

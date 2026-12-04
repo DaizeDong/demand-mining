@@ -1,0 +1,200 @@
+{
+  "layout_version": 2,
+  "skill": "demand-mining",
+  "companion": {
+    "config": {
+      "nodes": {
+        "settings": {
+          "path": "settings.json",
+          "format": "json",
+          "description": "Selected product, local time zone, shared ledger and run backup; overrides only."
+        },
+        "products": {
+          "path": "products",
+          "entry": "{product}.json",
+          "params": {"product": "[a-z0-9][a-z0-9_-]*"},
+          "format": "json",
+          "description": "One product per file, named by its slug: collection wiring, ranking policy, taxonomy, delivery, privacy limits and daemon thresholds."
+        }
+      }
+    },
+    "secrets": {
+      "nodes": {
+        "pseudonym-salt": {
+          "path": "pseudonym-salt",
+          "format": "text",
+          "writer": "owner",
+          "track": "versioned",
+          "recovery": "never-regenerate",
+          "description": "HMAC salt behind every author pseudonym; restore it with the demand pool that used it."
+        }
+      }
+    },
+    "data": {
+      "nodes": {
+        "demands": {
+          "path": "demands.jsonl",
+          "format": "jsonl",
+          "protect": true,
+          "description": "The demand pool: one distilled, redacted demand per line, scoped by product, with pseudonymous authors, evidence, scores and push status."
+        },
+        "quarantine": {
+          "path": "quarantine",
+          "entry": "{hold}.json",
+          "params": {"hold": "[0-9a-f]{32}"},
+          "format": "json",
+          "description": "Live observations the privacy screen kept holding, redacted, waiting for a person to replay or reject them."
+        },
+        "bindings": {
+          "path": "bindings",
+          "each": "{binding}",
+          "params": {"binding": "[0-9a-f]{64}"},
+          "description": "One folder per product and time zone (a hash of both): where each kind of run stopped.",
+          "nodes": {
+            "binding-eod": {
+              "path": "eod.json",
+              "format": "json",
+              "description": "The scheduled run in progress or last finished, with its status; the next window starts where it ended."
+            },
+            "binding-checkpoint": {
+              "path": "eod-checkpoint.json",
+              "format": "json",
+              "description": "Present only while a delivered run's backup is unconfirmed; the next scheduled run finishes it first."
+            },
+            "binding-direct": {
+              "path": "direct.json",
+              "format": "json",
+              "description": "The last finalization started without the scheduler, with its cutoff and status."
+            },
+            "binding-direct-history": {
+              "path": "direct-history.json",
+              "format": "json",
+              "description": "Finished direct finalizations by date and input hash, so a replay reuses its receipt."
+            },
+            "binding-summary": {
+              "path": "summary.json",
+              "format": "json",
+              "description": "The daemon's dashboard summary for the day: body, content hash, send state and receipt."
+            }
+          }
+        },
+        "runs": {
+          "path": "runs",
+          "each": "{run}",
+          "params": {"run": "[0-9a-f]{64}"},
+          "protect": true,
+          "description": "One folder per logical run (a hash of its identity): what it collected, decided, delivered and backed up.",
+          "nodes": {
+            "run-handoff": {
+              "path": "handoff.json",
+              "format": "json",
+              "description": "Collected, classified and grounded candidates handed to the finalizer."
+            },
+            "run-caller": {
+              "path": "caller.json",
+              "format": "json",
+              "description": "The scheduler's record of the attempt: status, failing stage, privacy coverage, grounding counts and backup result."
+            },
+            "run-batches": {
+              "path": "batches",
+              "entry": "{batch}.json",
+              "params": {"batch": "[0-9a-f]{64}"},
+              "format": "json",
+              "description": "Finished classification batches, reused when an interrupted run resumes."
+            },
+            "run-plan": {
+              "path": "plan.json",
+              "format": "json",
+              "description": "The frozen finalization plan: cards, ledger changes, digest and headline."
+            },
+            "run-state": {
+              "path": "state.json",
+              "format": "json",
+              "description": "Finalizer phase, attempt, plan and manifest hashes, delivery and backup status; paths relative to the companion."
+            },
+            "run-cards": {
+              "path": "cards.json",
+              "format": "json",
+              "description": "The demand cards of this run."
+            },
+            "run-digest": {
+              "path": "digest.md",
+              "format": "md",
+              "description": "The full redacted digest: every demand with its fields, scores and evidence."
+            },
+            "run-manifest": {
+              "path": "manifest.json",
+              "format": "json",
+              "description": "Hashes of the digest, cards and plan the delivery is bound to."
+            },
+            "run-receipt": {
+              "path": "receipt.json",
+              "format": "json",
+              "description": "Confirmed delivery receipt: message id and content hash."
+            },
+            "run-cursor": {
+              "path": "cursor.json",
+              "format": "json",
+              "description": "The source window this run consumed, written after delivery."
+            }
+          }
+        },
+        "card-events": {
+          "path": "card-events",
+          "each": "{event}",
+          "params": {"event": "[0-9a-f]{64}"},
+          "description": "One folder per standalone card announcement (new or update), so an uncertain send is reconciled, never repeated.",
+          "nodes": {
+            "card-event-state": {
+              "path": "state.json",
+              "format": "json",
+              "description": "Event identity, content hash, phase and delivery."
+            },
+            "card-event-receipt": {
+              "path": "receipt.json",
+              "format": "json",
+              "description": "Confirmed delivery receipt of the event."
+            }
+          }
+        },
+        "logs": {
+          "path": "logs",
+          "type": "tree",
+          "description": "Diagnostics: daemon output per day, supervisor restarts and the reason of every failed scheduled run."
+        },
+        "history": {
+          "path": "history",
+          "type": "tree",
+          "writer": "importer",
+          "protect": true,
+          "description": "Records from earlier releases that no code reads: digests from before runs were bundled, operator worksheets, attribution maps, imported logs and retired notes."
+        }
+      }
+    },
+    "optional": ["automation"]
+  },
+  "local": {
+    "nodes": {
+      "locks": {
+        "path": "locks",
+        "type": "tree",
+        "description": "Process locks that serialize writers on this machine, one per guarded file or folder."
+      },
+      "corpus": {
+        "path": "corpus",
+        "type": "tree",
+        "description": "Redacted corpora from manual collection and manual inputs; removed after the product's raw retention days."
+      },
+      "pseudo-maps": {
+        "path": "pseudo-maps",
+        "type": "tree",
+        "description": "Optional pseudonym maps supplied by hand; removed after the product's pseudonym map retention days."
+      },
+      "scratch": {
+        "path": "scratch",
+        "type": "tree",
+        "description": "Short-lived working files, such as the isolated Git index of a run backup."
+      }
+    }
+  }
+}

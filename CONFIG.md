@@ -1,8 +1,8 @@
 # Configuration
 
-Everything demand-mining reads from its private companion. The schema is [config.schema.json](config.schema.json); the blocks below are generated from it, the storage contract and the migrations, and the prose around them covers workflows.
+Everything demand-mining reads from its private companion. The schema is [config.schema.json](config.schema.json); the blocks below are generated from it, the layout and the migrations, and the prose around them covers workflows.
 
-To upgrade a companion after a release, run `python skills/demand-mining/scripts/config_cli.py migrate`, read the plan, then rerun it with `--apply` and commit in the companion.
+To upgrade a companion after a release, run `python skills/demand-mining/scripts/config_cli.py migrate`, read the plan, then rerun it with `--apply` and commit in the companion. The move to schema 2 rearranges the whole companion, so it runs through its module instead: `python skills/demand-mining/config/migrations/0002_layout.py`, then the same with `--apply` (see [DATA.md](DATA.md)).
 
 ## First Setup
 
@@ -199,7 +199,7 @@ Resolved only inside a run, first present source first; never printed.
 
 | Secret | Sources in Order | Description |
 |---|---|---|
-| `pseudonym_salt` | `env:DEMAND_MINING_PSEUDONYM_SALT`, `artifact:secret-pseudonym-salt` | HMAC salt behind every author pseudonym; restore the original with the pool, never regenerate it during recovery |
+| `pseudonym_salt` | `env:DEMAND_MINING_PSEUDONYM_SALT`, `node:pseudonym-salt` | HMAC salt behind every author pseudonym; restore the original with the pool, never regenerate it during recovery |
 <!-- /generated:config-secrets -->
 
 ## Environment
@@ -214,7 +214,6 @@ Resolved only inside a run, first present source first; never printed.
 | `SCHEDULE_RELAY_PY` | string | schedule-reminder relay script used when DEMAND_MINING_RELAY_CMD is unset. |
 | `DEMAND_MINING_REMINDER_CMD` | string | schedule-reminder CLI as a JSON list or shell string; defaults to the installed skill's reminder.py. |
 | `DEMAND_DISPLAY_CHANNEL` | string | Dashboard channel id used when the product sets no discord /display_channel. |
-| `DEMAND_MINING_DATA_DIR` | string | The companion's pool/ directory when DATA must be named directly; it must be that exact directory. |
 | `CLAUDE_MACHINE_ROLE` | string | primary or secondary, read from the process and the user environment; a secondary machine causes no outside side effects. |
 | `CLAUDE_MACHINE_ID` | string | This machine's fixed id, naming its lane in per-machine paths; unset raises instead of defaulting. |
 <!-- /generated:config-env -->
@@ -223,4 +222,5 @@ Resolved only inside a run, first present source first; never printed.
 
 <!-- generated:config-versions -->
 - Schema 1 (transform): Adopt config.schema.json: registry.json and products/<slug>/*.json become config/settings.json and config/products/<slug>.json with overrides only; the flat layout, tracking.json and fields no code reads are retired, and timezone plus four scoring knobs gain defaults.
+- Schema 2 (layout): Adopt layout.json: the companion follows one tree designed from the skill. The pool, run bundles (scheduler and finalizer parts in one folder per run), product-zone bindings, card events, quarantine and logs move under data/; records of earlier releases (old digests, operator worksheets, imported logs, runbooks) move to data/history/; locks, corpora, pseudonym maps and backup indexes leave the companion for the machine-local root; stored run paths become companion-relative; the salt file is renamed; retention control files are retired; the product slug must be lowercase; DEMAND_MINING_DATA_DIR is retired for DEMAND_MINING_CONFIG. Run the module (it calls config_cli migrate --apply itself): python skills/demand-mining/config/migrations/0002_layout.py [--apply].
 <!-- /generated:config-versions -->

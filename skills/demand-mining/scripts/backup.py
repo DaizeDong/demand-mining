@@ -14,7 +14,8 @@ def _backup_locked(paths):
     root = Path(checked[0]["root"])
     relatives = sorted({Path(item["path"]).relative_to(root).as_posix() for item in checked})
     import uuid
-    index = str(root / (".demand-backup-index-" + uuid.uuid4().hex))
+    import storage
+    index = str(storage.layout().write_path("scratch", sub="backup-index-" + uuid.uuid4().hex))
     environment = {"GIT_INDEX_FILE": index, "GIT_OPTIONAL_LOCKS": "0", "GIT_LITERAL_PATHSPECS": "1"}
     try:
         git(root, "read-tree", "HEAD", env=environment)
@@ -44,6 +45,6 @@ def _backup_locked(paths):
 def backup(paths):
     if not paths:
         raise ValueError("backup requires declared DATA paths")
-    root = check_destination(paths[0])["root"]
-    with file_lock(Path(root) / ".demand-backup.lock", timeout=300):
+    check_destination(paths[0])
+    with file_lock(name="companion", timeout=300):
         return _backup_locked(paths)

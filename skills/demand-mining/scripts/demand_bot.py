@@ -508,7 +508,7 @@ class DemandBot(discord.Client):
             for field in ("context", "verdict", "demand"):
                 if field in entry:
                     record[field] = entry[field]
-            paths.append(quarantine_observation(self.poolp, record))
+            paths.append(quarantine_observation(record))
         return paths
 
     async def _classify_loop(self):
@@ -672,7 +672,8 @@ class DemandBot(discord.Client):
         from finalize import digest
         binding = {"product_id": self.cfg.get("product_id") or self.cfg.get("slug"),
                    "timezone": self.cfg["timezone"]}
-        return os.path.join(os.path.dirname(self.poolp), ".daily-summary-" + digest(binding) + ".json")
+        import storage
+        return str(storage.path("binding-summary", binding=digest(binding)))
 
     async def _maybe_daily_summary(self):
         from zoneinfo import ZoneInfo
@@ -694,7 +695,7 @@ class DemandBot(discord.Client):
         try:
             # Do not block the event loop behind another coroutine holding the
             # lock while awaiting the adapter. Contention stays visibly pending.
-            with file_lock(str(marker) + ".lock", timeout=0):
+            with file_lock(marker, timeout=0):
                 if marker.exists():
                     state = json.loads(marker.read_text(encoding="utf-8"))
                     if hashlib.sha256(state["body"].encode("utf-8")).hexdigest() != state["content_sha256"]:
@@ -762,7 +763,7 @@ class DemandBot(discord.Client):
         from finalize import _receipt
         from pathlib import Path
         marker = Path(check_destination(self._summary_marker())["path"])
-        with file_lock(str(marker) + ".lock"):
+        with file_lock(marker):
             state = json.loads(marker.read_text(encoding="utf-8"))
             checksum = hashlib.sha256(state["body"].encode("utf-8")).hexdigest()
             if checksum != state["content_sha256"]:

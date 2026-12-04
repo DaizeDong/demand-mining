@@ -41,7 +41,7 @@ The daily finalizer delivers one ranked headlines message with up to `push.max_p
 other cards use the configured push floor (default 70, flagship 80). Push-grade admission still
 checks independent-source requirements. CUT and Kano indifferent/reverse cards do not consume
 headline capacity. The scheduled finalizer writes the full Markdown digest in PRIVATE storage at
-`pool/runs/<run-key>/archive/digests/YYYY/YYYY-MM-DD.md` and registers an idempotent
+`data/runs/<run-key>/digest.md` (the `run-digest` node) and registers an idempotent
 schedule-reminder item. Use `result.digest_path` to locate the artifact and the run's bound
 `manifest.json` to verify it.
 Headlines contain no URL or handle; they point to the private digest with a plain-text hint.

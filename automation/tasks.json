@@ -22,7 +22,7 @@
         {"id": "pool", "required": true,
          "health": {"label": "demand-mining shadow daemon (persistent; rc=0x41301 while running -> judged by artifact only)",
                     "max_age_hours": 100000,
-                    "artifact": "${COMPANION_ROOT}/pool/demands.jsonl", "artifact_max_age_hours": 6}}
+                    "artifact": "${COMPANION_ROOT}/data/demands.jsonl", "artifact_max_age_hours": 6}}
       ]
     },
     {
@@ -44,7 +44,7 @@
       "checks": [
         {"id": "digest", "required": true,
          "health": {"label": "demand-mining EOD digest (daily 21:40)", "max_age_hours": 30,
-                    "artifact": "${COMPANION_ROOT}/pool/runs", "artifact_max_age_hours": 30}}
+                    "artifact": "${COMPANION_ROOT}/data/runs", "artifact_max_age_hours": 30}}
       ]
     }
   ]

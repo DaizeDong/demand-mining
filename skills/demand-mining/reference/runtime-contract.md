@@ -14,20 +14,22 @@ without making a model call.
 
 The scheduled task's console is hidden, so its stderr reaches nobody. When `scheduled.py` fails
 for any reason, including before `execute()` persists `active.json`, it appends one line to
-`<log dir>/eod-failures.log` (default `pool/logs/`) before exiting: the stage (`preflight`,
-`retention_activity`, `retention`, `execute`), the exception type and message chain after the
+`<log dir>/eod-failures.log` (default: the companion's `logs` node) before exiting: the stage
+(`preflight`, `retention`, `execute`), the exception type and message chain after the
 privacy screen, and the innermost code locations. When the companion itself refuses the write,
-the line goes to `%LOCALAPPDATA%/demand-mining/eod-exit.log` (or `$XDG_STATE_HOME`), outside
-every repository. A refused destination at preflight fails the run at once; path checks are
+the line goes to stderr and nothing is persisted. A refused destination at preflight fails the run at once; path checks are
 deterministic and are not retried. A backup Git child that outlives its 60 s bound is a
 failure like any other, not an unhandled `TimeoutExpired`.
 
 ## Configuration and DATA
 
 Initialize the PRIVATE companion repository before `scripts/config_cli.py init`. Configuration and
-DATA use the selection rules in the root CONFIG.md;
-`DEMAND_MINING_DATA_DIR` must name that companion's exact `pool/` directory. Real output is
-versioned in the companion and never written inside the public tool, including ignored paths.
+DATA use the selection rules in the root CONFIG.md; every path comes from an address of the
+root `layout.json` (`scripts/storage.py`), and `DEMAND_MINING_DATA_DIR` is retired and refused.
+Real output is versioned in the companion and never written inside the public tool, including
+ignored paths. Paths stored in run records are relative to the companion root. Process locks,
+manual corpora, pseudonym maps and backup indexes live in the machine-local root, outside every
+repository.
 
 Each real run needs `settings /product` naming a product file, whose slug is the
 `product_id`, and an IANA `settings /timezone` (UTC by default). The offline preview
@@ -65,7 +67,7 @@ Explicit invalid config or DATA overrides never fall through to another location
 The nearest Git boundary owns a destination, including a nested private repository.
 A malformed or aliased boundary cannot fall back to an outer private repository.
 Runtime destinations refuse symbolic links, junctions and hardlinked files. Atomic
-writes stage under the companion's `.staging/` and refuse a temporary file whose
+writes stage in a sibling `*.tmp` file (ignored by Git) and refuse a temporary file whose
 identity changed before replacement.
 
 ### Windowless Child Processes
@@ -123,7 +125,7 @@ write. A rescorer cannot move a row to another product or canonical key.
 A status is the owner's own record, so either machine may change it
 (`python skills/demand-mining/scripts/demand_pool.py set-status --product-id <id> --key <canonical_key> --status <status>`).
 set_status changes the row under the pool lock and commits only
-`pool/demands.jsonl` in the local companion; it neither fetches nor pushes. The
+the `demands` node (`data/demands.jsonl`) in the local companion; it neither fetches nor pushes. The
 nightly companion sync rebases that commit onto the other machine's and pushes it.
 When the primary's EOD backup push is rejected it merges origin in row by row,
 keyed by product_id and canonical_key: a field only the other machine changed
@@ -157,11 +159,11 @@ with the same pending batch.
 
 An observation the privacy screen keeps holding (`PrivacyReviewRequired`) is not
 retried forever. After eight held attempts (about 2.6 hours at the default
-interval) it moves to `pool/quarantine/` in the PRIVATE companion and the batch
+interval) it moves to the `quarantine` node (`data/quarantine/`) in the PRIVATE companion and the batch
 continues. A hold during classification cannot name one message, so the unclassified
 batch is held together. Each record keeps the ingest-redacted text, pseudonymous identities, the
 stage, and any verdict or demand already computed. Holds come only from text bound
-for a model or a reply; writing `pool/demands.jsonl` screens nothing, because the
+for a model or a reply; writing the pool screens nothing, because the
 pool lives in the PRIVATE companion. Nothing is discarded:
 the quarantine write uses the same destination checks as every other DATA write, and
 when it is refused the observation stays pending and keeps backing off.
@@ -206,8 +208,8 @@ retains its priority and remains eligible below the usual score floor.
 
 ## Handoff and Completion
 
-`run.process(candidates, cfg, ledger, dry_run, run_id, archive_dir)` keeps its
-existing positional signature. Additive keyword fields are `identity`,
+`run.process(candidates, cfg, ledger, dry_run, run_id)` writes the run's files to its
+`runs/<run>` node; there is no other archive location. Additive keyword fields are `identity`,
 `attempt_id` and `collection`. It also accepts an object with those fields and
 `candidates`. A collection record carries `status: "complete"`,
 `classification: "complete"` and the exact `source_window`. Empty input without
@@ -278,7 +280,7 @@ Standalone events are identified by product, card ID and `new` versus `update`
 its saved result. Different bytes for an existing event fail visibly; changing
 content does not create permission to resend it. The event records contain an
 immutable content hash, pending state and actual confirmed receipt under
-`pool/card-deliveries/<identity-sha256>/` in the PRIVATE companion. A process lock
+`data/card-events/<identity-sha256>/` in the PRIVATE companion. A process lock
 serializes send and reconciliation callers. This owner has no scheduled ledger,
 digest or watermark side effects, and it does not deduplicate against a scheduled
 digest or live-bot summary.

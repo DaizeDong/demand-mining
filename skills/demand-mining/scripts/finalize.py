@@ -13,12 +13,13 @@ from pathlib import Path
 import secrets
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from data_safety import atomic_json, data_root, file_lock, check_destination
+from data_safety import atomic_json, file_lock, check_destination
 from lib import iso, now_utc, parse_ts
 from redact import safe_data, safe_text
 import dedup as dd
 import digest as dg
 import push_card as pc
+import storage
 from verify_gate import gate_batch
 
 
@@ -158,18 +159,19 @@ def _load(path):
 
 
 def _artifact(path):
+    """Size and hash of one run artifact; its path is stored relative to the companion."""
     path = Path(check_destination(path)["path"])
     content = path.read_bytes()
-    return {"path": str(path), "bytes": len(content),
+    return {"path": storage.relative(path), "bytes": len(content),
             "sha256": hashlib.sha256(content).hexdigest()}
 
 
 def verify_manifest(path, identity):
-    manifest = _load(path)
+    manifest = _load(storage.resolve(path))
     if manifest.get("identity") != identity or not manifest.get("artifacts"):
         raise ValueError("artifact manifest is not bound to this run")
     for item in manifest["artifacts"]:
-        if _artifact(item["path"]) != item:
+        if _artifact(storage.resolve(item["path"])) != item:
             raise ValueError(f"artifact bytes differ from manifest: {item['path']}")
     return manifest
 
@@ -201,8 +203,9 @@ def _event_identity(identity):
 
 
 def _event_paths(identity):
-    directory = data_root() / "card-deliveries" / digest(identity)
-    state_path, receipt_path = directory / "state.json", directory / "receipt.json"
+    event = digest(identity)
+    state_path = storage.path("card-event-state", event=event)
+    receipt_path = storage.path("card-event-receipt", event=event)
     for path in (state_path, receipt_path):
         check_destination(path)
     return state_path, receipt_path
@@ -247,7 +250,7 @@ def deliver_event(identity, message):
         raise ValueError("egress DLP blocked standalone card identity or content")
     content_hash = hashlib.sha256(message.encode("utf-8")).hexdigest()
     state_path, receipt_path = _event_paths(identity)
-    with file_lock(state_path.parent / ".lock"):
+    with file_lock(state_path.parent):
         if state_path.exists():
             state, receipt = _load_event(state_path)
             if state["identity"] != identity or state["content_sha256"] != content_hash:
@@ -287,7 +290,7 @@ def deliver_event(identity, message):
 def reconcile_event(state_path, adapter_receipt):
     """Accept bound evidence for one attempted standalone card event without sending."""
     state_path = Path(check_destination(state_path)["path"])
-    with file_lock(state_path.parent / ".lock"):
+    with file_lock(state_path.parent):
         state, saved = _load_event(state_path)
         receipt = _receipt(adapter_receipt, state["identity"], state["content_sha256"])
         if saved is not None and saved != receipt:
@@ -295,7 +298,7 @@ def reconcile_event(state_path, adapter_receipt):
         if state["phase"] == "complete":
             return saved
         if saved is None:
-            atomic_json(state_path.with_name("receipt.json"), receipt)
+            atomic_json(_event_paths(state["identity"])[1], receipt)
         state.update(phase="complete", delivery=receipt)
         atomic_json(state_path, state)
         return receipt
@@ -304,14 +307,15 @@ def reconcile_event(state_path, adapter_receipt):
 def _pending(plan, state, state_path):
     return {**plan["result"], "status": "pending_reconciliation", "ok": False,
             "attempt_id": state["attempt_id"], "delivery": state["delivery"],
-            "state_path": str(state_path), "manifest_path": state["manifest_path"]}
+            "state_path": str(state_path), "manifest_path": str(storage.resolve(state["manifest_path"]))}
 
 
 def reconcile(state_path, adapter_receipt):
     """Persist operator-supplied receipt evidence; never issues another send."""
     state_path = Path(check_destination(state_path)["path"])
-    with file_lock(state_path.parent / ".lock"):
+    with file_lock(state_path.parent):
         state = _load(state_path)
+        receipt_path = storage.path("run-receipt", run=digest(state["identity"]))
         manifest = verify_manifest(state["manifest_path"], state["identity"])
         if digest(manifest) != state["manifest_sha256"]:
             raise ValueError("current manifest differs from saved run state")
@@ -319,24 +323,23 @@ def reconcile(state_path, adapter_receipt):
         if state["phase"] not in {"delivery_unknown", "delivered", "complete"}:
             raise ValueError("run has no attempted delivery to reconcile")
         if state["phase"] in {"delivered", "complete"}:
-            if receipt != _load(state_path.parent / "receipt.json") or receipt != state["delivery"]:
+            if receipt != _load(receipt_path) or receipt != state["delivery"]:
                 raise ValueError("confirmed delivery receipt cannot be replaced")
             return receipt
-        atomic_json(state_path.parent / "receipt.json", receipt)
+        atomic_json(receipt_path, receipt)
         state.update(phase="delivered", delivery=receipt)
         atomic_json(state_path, state)
     return receipt
 
 
-def _implicit_finalize(candidates, cfg, ledger, run_id, archive_dir, identity, attempt_id):
-    """Freeze the default cutoff for legacy direct callers, including restarts."""
-    base = Path(archive_dir).expanduser() if archive_dir else data_root()
-    check_destination(base)
-    key = digest({name: identity[name] for name in ("product_id", "timezone")})
-    pointer = base / "implicit" / key / "active.json"
-    history_path = pointer.parent / "completed.json"
+def _implicit_finalize(candidates, cfg, ledger, run_id, identity, attempt_id):
+    """Freeze the default cutoff for direct (unscheduled) callers, including restarts."""
+    binding = digest({name: identity[name] for name in ("product_id", "timezone")})
+    pointer = storage.path("binding-direct", binding=binding)
+    history_path = storage.path("binding-direct-history", binding=binding)
+    check_destination(pointer)
     input_sha = digest(candidates)
-    with file_lock(pointer.parent / ".lock", timeout=300):
+    with file_lock(pointer.parent, timeout=300):
         completed = _load(history_path) if history_path.exists() else {}
         lookup = digest({"date": identity["date"], "input_sha256": input_sha})
         previous = _load(pointer) if pointer.exists() else None
@@ -344,10 +347,10 @@ def _implicit_finalize(candidates, cfg, ledger, run_id, archive_dir, identity, a
             # An intervening completed input must not erase an earlier receipt
             # or move the latest collection cutoff backwards when replayed.
             saved = logical_identity(cfg, completed[lookup])
-            result = finalize(candidates, cfg, ledger, False, run_id, base,
+            result = finalize(candidates, cfg, ledger, False, run_id,
                               identity=saved, attempt_id=attempt_id)
             if previous and previous["identity"] == saved:
-                previous.update(status=result["status"], state_path=result["state_path"])
+                previous.update(status=result["status"], state_path=storage.relative(result["state_path"]))
                 atomic_json(pointer, previous)
             result["implicit_identity_path"] = str(pointer)
             return result
@@ -355,7 +358,7 @@ def _implicit_finalize(candidates, cfg, ledger, run_id, archive_dir, identity, a
             prior_identity = logical_identity(cfg, previous["identity"])
             same_input = previous["input_sha256"] == input_sha
             if previous["status"] != "complete":
-                prior_state = base / "runs" / digest(prior_identity) / "state.json"
+                prior_state = storage.path("run-state", run=digest(prior_identity))
                 rejected_before_state = previous["status"] == "rejected" and not prior_state.exists()
                 if not same_input and not rejected_before_state:
                     raise ValueError("unfinished implicit run requires its original candidates")
@@ -369,10 +372,10 @@ def _implicit_finalize(candidates, cfg, ledger, run_id, archive_dir, identity, a
         state = {"identity": identity, "input_sha256": input_sha, "status": "started"}
         atomic_json(pointer, state)
         try:
-            result = finalize(candidates, cfg, ledger, False, run_id, base,
+            result = finalize(candidates, cfg, ledger, False, run_id,
                               identity=identity, attempt_id=attempt_id)
         except Exception as exc:
-            bound_state = base / "runs" / digest(identity) / "state.json"
+            bound_state = storage.path("run-state", run=digest(identity))
             state.update(status="failed" if bound_state.exists() else "rejected",
                          error_type=type(exc).__name__)
             atomic_json(pointer, state)
@@ -380,13 +383,13 @@ def _implicit_finalize(candidates, cfg, ledger, run_id, archive_dir, identity, a
         if result["status"] == "complete":
             completed[digest({"date": identity["date"], "input_sha256": input_sha})] = identity
             atomic_json(history_path, completed)
-        state.update(status=result["status"], state_path=result["state_path"])
+        state.update(status=result["status"], state_path=storage.relative(result["state_path"]))
         atomic_json(pointer, state)
         result["implicit_identity_path"] = str(pointer)
         return result
 
 
-def finalize(candidates, cfg, ledger=None, dry_run=False, run_id=None, archive_dir=None,
+def finalize(candidates, cfg, ledger=None, dry_run=False, run_id=None,
              *, identity=None, attempt_id=None, collection=None):
     if isinstance(candidates, dict):
         handoff = candidates
@@ -403,7 +406,7 @@ def finalize(candidates, cfg, ledger=None, dry_run=False, run_id=None, archive_d
     if implicit:
         if ledger is None:
             raise ValueError("a durable ledger is required for a real run")
-        return _implicit_finalize(candidates, cfg, ledger, run_id, archive_dir, identity, attempt_id)
+        return _implicit_finalize(candidates, cfg, ledger, run_id, identity, attempt_id)
     run_key = digest(identity)
     run_id = run_id or "demand-" + run_key[:20]
     attempt_id = attempt_id or secrets.token_hex(16)
@@ -414,12 +417,12 @@ def finalize(candidates, cfg, ledger=None, dry_run=False, run_id=None, archive_d
         return {**plan["result"], "status": "preview", "ok": True, "attempt_id": attempt_id}
     if ledger is None:
         raise ValueError("a durable ledger is required for a real run")
-    base = Path(archive_dir).expanduser() if archive_dir else data_root()
-    check_destination(base)
-    run_dir = base / "runs" / run_key
-    state_path, plan_path = run_dir / "state.json", run_dir / "plan.json"
+    run_dir = storage.path("runs", run=run_key)
+    check_destination(run_dir)
+    state_path, plan_path = storage.path("run-state", run=run_key), storage.path("run-plan", run=run_key)
+    receipt_path = storage.path("run-receipt", run=run_key)
     input_sha = digest({"candidates": candidates, "collection": collection})
-    with file_lock(run_dir / ".lock", timeout=300):
+    with file_lock(run_dir, timeout=300):
         if state_path.exists():
             state = _load(state_path)
             if state.get("identity") != identity or state.get("input_sha256") != input_sha:
@@ -445,23 +448,24 @@ def finalize(candidates, cfg, ledger=None, dry_run=False, run_id=None, archive_d
             dg.register_digest_item(ledger, identity["date"],
                                     summary=f"{len(plan['result']['archivable'])} demands",
                                     identity=identity)
-            digest_path = dg.write_digest_file(plan["markdown"], str(run_dir / "archive"), identity["date"])
-            cards_path = atomic_json(run_dir / "cards.json", {"identity": identity, "cards": plan["cards"]})
+            digest_path = dg.write_digest_file(plan["markdown"], storage.path("run-digest", run=run_key))
+            cards_path = atomic_json(storage.path("run-cards", run=run_key),
+                                     {"identity": identity, "cards": plan["cards"]})
             manifest = {"identity": identity, "run_id": run_id, "attempt_id": attempt_id,
                         "collection": collection, "input_sha256": input_sha,
                         "artifacts": [_artifact(digest_path), _artifact(cards_path), _artifact(plan_path)],
                         "content_sha256": hashlib.sha256(plan["headlines"].encode("utf-8")).hexdigest()}
-            manifest_path = atomic_json(run_dir / "manifest.json", manifest)
-            state.update(phase="artifacts_ready", manifest_path=str(manifest_path),
-                         manifest_sha256=digest(manifest), digest_path=str(digest_path))
+            manifest_path = atomic_json(storage.path("run-manifest", run=run_key), manifest)
+            state.update(phase="artifacts_ready", manifest_path=storage.relative(manifest_path),
+                         manifest_sha256=digest(manifest), digest_path=storage.relative(digest_path))
             atomic_json(state_path, state)
         manifest = verify_manifest(state["manifest_path"], identity)
         if digest(manifest) != state["manifest_sha256"]:
             raise ValueError("current manifest differs from saved run state")
-        plan["result"]["digest_path"] = state["digest_path"]
+        plan["result"]["digest_path"] = str(storage.resolve(state["digest_path"]))
         if state["phase"] == "delivery_unknown":
             try:
-                saved_receipt = _load(check_destination(run_dir / "receipt.json")["path"])
+                saved_receipt = _load(check_destination(receipt_path)["path"])
             except FileNotFoundError:
                 return _pending(plan, state, state_path)
             receipt = _receipt(saved_receipt, identity, manifest["content_sha256"])
@@ -491,10 +495,10 @@ def finalize(candidates, cfg, ledger=None, dry_run=False, run_id=None, archive_d
                 state["delivery"]["error_type"] = type(exc).__name__
                 atomic_json(state_path, state)
                 return _pending(plan, state, state_path)
-            atomic_json(run_dir / "receipt.json", receipt)
+            atomic_json(receipt_path, receipt)
             state.update(phase="delivered", delivery=receipt)
             atomic_json(state_path, state)
-        receipt = _receipt(_load(run_dir / "receipt.json"), identity, manifest["content_sha256"])
+        receipt = _receipt(_load(receipt_path), identity, manifest["content_sha256"])
         if receipt != state["delivery"]:
             raise ValueError("saved delivery and adapter receipt disagree")
         if state["phase"] == "delivered":
@@ -507,7 +511,7 @@ def finalize(candidates, cfg, ledger=None, dry_run=False, run_id=None, archive_d
                     ledger.upsert(row["card"], ext, priority=row["priority"])
             # Durable current artifacts and receipt precede cursor advancement.
             ledger.add_watermark(identity["source_window"].get("end") or iso(now_utc()))
-            atomic_json(run_dir / "cursor.json", {"identity": identity,
+            atomic_json(storage.path("run-cursor", run=run_key), {"identity": identity,
                         "source_window": identity["source_window"], "receipt": receipt})
             state["phase"] = "complete"
             atomic_json(state_path, state)
@@ -516,5 +520,5 @@ def finalize(candidates, cfg, ledger=None, dry_run=False, run_id=None, archive_d
         return {**plan["result"], "status": "complete", "ok": True, "attempt_id": attempt_id,
                 "completion_scope": "local_delivery",
                 "pushed": plan["result"]["proposed_push"], "delivery": receipt,
-                "manifest_path": state["manifest_path"], "state_path": str(state_path),
+                "manifest_path": str(storage.resolve(state["manifest_path"])), "state_path": str(state_path),
                 "backup": state["backup"]}

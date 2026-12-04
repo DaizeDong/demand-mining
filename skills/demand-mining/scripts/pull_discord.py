@@ -14,7 +14,7 @@ Config-driven, no args needed for the daily run:
 
 Usage:
   python pull_discord.py                 # last 72h -> corpus on stdout
-  python pull_discord.py --since-hours 48 --out corpus.json
+  python pull_discord.py --since-hours 48 --out 2026-12-01.json   # into the local corpus tree
   python pull_discord.py --full          # entire history (backfill)
 Bots/webhooks and empty messages are skipped. Inaccessible channels, malformed responses and
 incomplete pagination fail the required collection.
@@ -31,7 +31,6 @@ from datetime import timedelta
 
 from lib import load_config, read_bot_token, now_utc, parse_ts
 from redact import pseudonymize, redact, safe_text
-from data_safety import check_destination
 
 API = "https://discord.com/api/v10"
 _HARD_CAP = 60000  # runaway backstop per channel; real pulls exhaust well before this
@@ -147,18 +146,17 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="demand-mining live Discord tap (redacted corpus)")
     ap.add_argument("--since-hours", type=float, default=72.0)
     ap.add_argument("--full", action="store_true", help="backfill entire history (ignore window)")
-    ap.add_argument("--out", default=None, help="write corpus JSON here (default: stdout)")
+    ap.add_argument("--out", default=None,
+                    help="file name in the machine-local corpus tree, which expires (default: stdout)")
     args = ap.parse_args()
-    if args.out:
-        check_destination(args.out)
     channels, token = _load_wiring()
     data = pull(channels, token, since_hours=args.since_hours, full=args.full)
     text = json.dumps(data, ensure_ascii=False)
     if args.out:
         from retention import write_corpus
-        write_corpus(args.out, text.encode("utf-8"))
+        path = write_corpus(args.out, text.encode("utf-8"))
         tot = sum(s.get("human_text", 0) for s in data["stats"].values())
-        sys.stderr.write(f"pull_discord: {tot} redacted messages -> {args.out}\n")
+        sys.stderr.write(f"pull_discord: {tot} redacted messages -> {path}\n")
     else:
         sys.stdout.write(text)
     return 0

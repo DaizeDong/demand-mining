@@ -20,7 +20,7 @@
     }
   },
   "x-config": {
-    "schema_version": 1,
+    "schema_version": 2,
     "skill": "demand-mining",
     "discovery": {
       "env": "DEMAND_MINING_CONFIG",
@@ -28,17 +28,17 @@
     },
     "documents": {
       "settings": {
-        "artifact": "config-settings"
+        "node": "settings"
       },
       "products": {
-        "artifact": "config-products"
+        "node": "products"
       }
     },
     "secrets": {
       "pseudonym_salt": {
         "sources": [
           "env:DEMAND_MINING_PSEUDONYM_SALT",
-          "artifact:secret-pseudonym-salt"
+          "node:pseudonym-salt"
         ],
         "description": "HMAC salt behind every author pseudonym; restore the original with the pool, never regenerate it during recovery"
       }
@@ -72,10 +72,6 @@
         "type": "string",
         "description": "Dashboard channel id used when the product sets no discord /display_channel."
       },
-      "DEMAND_MINING_DATA_DIR": {
-        "type": "string",
-        "description": "The companion's pool/ directory when DATA must be named directly; it must be that exact directory."
-      },
       "CLAUDE_MACHINE_ROLE": {
         "type": "string",
         "description": "primary or secondary, read from the process and the user environment; a secondary machine causes no outside side effects."
@@ -102,7 +98,7 @@
       "properties": {
         "product": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9_-]+$",
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
           "x-scope": "per-user",
           "x-env": "DEMAND_MINING_PRODUCT",
           "examples": [

@@ -4,14 +4,18 @@
     "TOOL    = code, SKILL.md, docs, reference data, and metrics ABOUT THE SKILL. Public.",
     "FIXTURE = synthetic config examples written by tools/make_fixtures.py from config.schema.json examples.",
     "DATA    = anything a REAL RUN produced. Versioned only in the PRIVATE companion. Lives in the private companion",
-    "          config, resolved at runtime by fleet_guards.runtime.companion_resolver. This repo ships only the schema.",
+    "          config, resolved at runtime by fleet_guards.runtime.layout from layout.json. This repo ships only the schema and the layout.",
     "data_sealed = a path that HELD real data, was purged, and must stay dead.",
     "",
     "Enforced by data_boundary.py from the fleet-guards checkout named by git config fleet.guards, run from .githooks."
   ],
-  "_audited": "Real writers check that actual destinations sit in a separate Git worktree outside this public source tree (path checks only; visibility is not checked at runtime) before corpus, pool, ledger, archive, receipt, run-state, cursor, daemon-log or backup writes. Explicit invalid configuration fails closed. Source data remains empty because each writer resolves outside the public consumer and cannot use a repository-local fallback.",
+  "_audited": "2026-12-04: every writer asks layout.json for an address resolved by fleet_guards.runtime.layout: pool, quarantine, run bundles, bindings, card events, logs and the salt in the PRIVATE companion; locks, corpora, pseudonym maps and backup indexes in the machine-local root outside any worktree. Destinations are path-checked into a separate Git worktree outside this public tree; there is no repository-local fallback.",
   "_readme_diagrams": "TOOL: docs/diagrams/workflow.dot and the PNG rendered from it describe the shipped workflow from public code and documentation; they contain no real-run observations.",
   "data": [
+    "config/",
+    "secrets/",
+    "data/",
+    "pool/",
     ".staging/"
   ],
   "data_sealed": [
@@ -23,5 +27,5 @@
     "products.json.example",
     "settings.json.example"
   ],
-  "_data_home": "PRIVATE companion pool/ by default, overridden by DEMAND_MINING_DATA_DIR; every actual destination is path-checked before writes. See skills/demand-mining/reference/runtime-contract.md."
+  "_data_home": "PRIVATE demand-mining-config companion laid out by layout.json, found via DEMAND_MINING_CONFIG or the proven sibling; no in-repo fallback."
 }

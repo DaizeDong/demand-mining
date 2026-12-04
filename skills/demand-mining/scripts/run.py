@@ -197,11 +197,10 @@ def build_card(cand: dict, cfg: dict, run_id: str) -> dict:
 
 def process(candidates: list[dict], cfg: dict | None = None, ledger=None,
             dry_run: bool = False, run_id: str | None = None,
-            archive_dir: str | None = None, *, identity=None, attempt_id=None,
-            collection=None) -> dict:
-    """Finalize candidates locally; existing positional callers remain supported."""
+            *, identity=None, attempt_id=None, collection=None) -> dict:
+    """Finalize candidates locally; the run's files go to its node in the companion layout."""
     from finalize import finalize
-    return finalize(candidates, cfg or load_config(), ledger, dry_run, run_id, archive_dir,
+    return finalize(candidates, cfg or load_config(), ledger, dry_run, run_id,
                     identity=identity, attempt_id=attempt_id, collection=collection)
 
 
@@ -210,7 +209,6 @@ def main() -> int:
     ap.add_argument("--in", dest="infile", default="")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--run-id", default="")
-    ap.add_argument("--archive-dir", default="")
     ap.add_argument("--no-ledger", action="store_true")
     ap.add_argument("--catch-up", action="store_true",
                     help="T7: backfill missed daily-digest items since the last watermark, then exit "
@@ -241,7 +239,7 @@ def main() -> int:
         print(json.dumps({"catch_up": dates}, ensure_ascii=False))
         return 0
     res = process(candidates, cfg, ledger, dry_run=a.dry_run,
-                  run_id=a.run_id or None, archive_dir=a.archive_dir or None)
+                  run_id=a.run_id or None)
     res.pop("digest_markdown", None)
     print(json.dumps(res, ensure_ascii=False, indent=2))
     return 0 if res.get("ok") else 2

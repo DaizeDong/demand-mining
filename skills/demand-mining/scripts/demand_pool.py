@@ -40,14 +40,15 @@ _STATUSES = ("new", "ack", "planned", "shipped", "wontfix", "duplicate")
 
 
 def pool_path() -> str:
-    from data_safety import check_destination, data_root
-    return check_destination(os.path.join(str(data_root()), "demands.jsonl"))["path"]
+    from data_safety import check_destination
+    import storage
+    return check_destination(storage.path("demands"))["path"]
 
 
 @contextlib.contextmanager
 def _file_lock(path: str):
     from data_safety import file_lock
-    with file_lock(path + ".lock"):
+    with file_lock(path):
         yield
 
 
@@ -239,7 +240,7 @@ def set_status(path: str, canonical_key: str, status: str, *, product_id=None) -
     admission = check_destination(path)
     root = Path(admission["root"])
     rel = Path(admission["path"]).relative_to(root).as_posix()
-    with file_lock(root / ".demand-backup.lock", timeout=300), _LOCK, _file_lock(path):
+    with file_lock(name="companion", timeout=300), _LOCK, _file_lock(path):
         rows = _read_rows(path)
         row = next((r for r in rows
                     if r.get("product_id") == product and r.get("canonical_key") == canonical_key), None)
@@ -271,7 +272,7 @@ def main(argv=None) -> int:
     cmd.add_argument("--product-id", required=True)
     cmd.add_argument("--key", required=True, help="canonical_key of the demand")
     cmd.add_argument("--status", required=True, choices=_STATUSES)
-    cmd.add_argument("--pool", help="pool file (default: <companion>/pool/demands.jsonl)")
+    cmd.add_argument("--pool", help="pool file (default: the companion's demands node)")
     args = parser.parse_args(argv)
     found = set_status(args.pool or pool_path(), args.key, args.status, product_id=args.product_id)
     print(json.dumps({"updated": found, "key": args.key, "status": args.status}))

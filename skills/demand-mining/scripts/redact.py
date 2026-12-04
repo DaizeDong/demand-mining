@@ -354,11 +354,10 @@ def _stable_salt() -> bytes | None:
         if not value.strip():
             raise ValueError("configured pseudonym salt is empty")
         return value.encode("utf-8")
-    from lib import find_config_dir
-    directory = find_config_dir()
-    if directory is None:
+    import storage
+    if storage.companion_root() is None:
         return None
-    path = directory / "secrets/pseudonym_hmac_salt"
+    path = storage.path("pseudonym-salt")
     if not path.is_file():
         return None
     value = path.read_bytes().strip()

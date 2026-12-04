@@ -10,7 +10,7 @@ import secrets
 import shutil
 import urllib.error
 
-from data_safety import atomic_json, data_root, file_lock, check_destination
+from data_safety import atomic_json, file_lock, check_destination
 from finalize import digest, logical_identity, verify_manifest
 from lib import find_config_dir, load_config
 import skill_config
@@ -19,6 +19,7 @@ import dedup
 import pull_discord
 import push_card
 import run
+import storage
 
 
 _LLM_FAILURE_REASONS = (
@@ -119,8 +120,9 @@ def preflight(config_dir=None, log_dir=None):
     identity = logical_identity(cfg)
     if not {"start", "end"} <= identity["source_window"].keys():
         raise ValueError("scheduled Discord collection needs a source_window with start and end")
-    destination = data_root()
-    log_dir = Path(log_dir).expanduser() if log_dir else destination / "logs"
+    destination = storage.root()
+    check_destination(destination)
+    log_dir = Path(log_dir).expanduser() if log_dir else storage.path("logs")
     check_destination(log_dir)
     if not directory.is_dir() or not os.access(directory, os.R_OK | os.W_OK):
         raise ValueError(f"working directory is unavailable: {directory}")
@@ -267,7 +269,7 @@ def _feedback_batches(corpus):
         yield {**corpus, "channels": channels}
 
 
-def propose(corpus, cfg, report=None, *, checkpoint_dir=None):
+def propose(corpus, cfg, report=None, *, run_key=None):
     from llmcall import call_many
     clean = safe_data(corpus)
     prompt = (
@@ -295,8 +297,8 @@ def propose(corpus, cfg, report=None, *, checkpoint_dir=None):
     }
     batches = list(_feedback_batches(clean))
     prompts = [prompt + json.dumps(batch, ensure_ascii=False) for batch in batches]
-    paths = [(Path(checkpoint_dir) / f"classification-{digest({'prompt': ask, 'schema': schema})}.json")
-             if checkpoint_dir is not None else None for ask in prompts]
+    paths = [storage.path("run-batches", run=run_key, batch=digest({"prompt": ask, "schema": schema}))
+             if run_key is not None else None for ask in prompts]
     completed = {}
     pending = []
     for index, path in enumerate(paths):
@@ -337,12 +339,11 @@ def execute(config_dir=None, log_dir=None, *, backup_enabled=None):
     cfg, directory, destination, log_dir = preflight(config_dir, log_dir)
     identity = logical_identity(cfg)
     attempt = secrets.token_hex(16)
-    product_root = destination / "scheduled" / digest({"product_id": identity["product_id"],
-                                                       "timezone": identity["timezone"]})
-    active_path = product_root / "active.json"
-    checkpoint_path = product_root / "checkpoint-pending.json"
+    binding = digest({"product_id": identity["product_id"], "timezone": identity["timezone"]})
+    active_path = storage.path("binding-eod", binding=binding)
+    checkpoint_path = storage.path("binding-checkpoint", binding=binding)
     enabled = cfg.get("backup", {}).get("enabled", True) if backup_enabled is None else backup_enabled
-    with file_lock(product_root / ".lock", timeout=300):
+    with file_lock(storage.path("bindings", binding=binding), timeout=300):
         if checkpoint_path.exists():
             if not enabled:
                 raise ValueError("pending backup checkpoint requires backup to remain enabled")
@@ -360,8 +361,9 @@ def execute(config_dir=None, log_dir=None, *, backup_enabled=None):
                 identity = logical_identity({**cfg, "source_window": window})
         active = {"identity": identity, "status": "started", "attempt_id": attempt}
         atomic_json(active_path, active)
-        root = product_root / digest(identity)
-        handoff_path, caller_path = root / "handoff.json", root / "caller.json"
+        run_key = digest(identity)
+        handoff_path = storage.path("run-handoff", run=run_key)
+        caller_path = storage.path("run-caller", run=run_key)
         caller = {"identity": identity, "attempt_id": attempt, "status": "started",
                   "privacy": privacy_coverage()}
         atomic_json(caller_path, caller)
@@ -384,7 +386,7 @@ def execute(config_dir=None, log_dir=None, *, backup_enabled=None):
                 stage = "classification"
                 grounding = {}
                 try:
-                    candidates = propose(corpus, cfg, grounding, checkpoint_dir=root)
+                    candidates = propose(corpus, cfg, grounding, run_key=run_key)
                 finally:
                     # Counts only, no content: how many proposed items grounding dropped is the
                     # evidence a later reader needs to tell a strict check from a bad reply.
@@ -403,11 +405,12 @@ def execute(config_dir=None, log_dir=None, *, backup_enabled=None):
                                         product_id=cfg.get("product_id") or cfg.get("slug"))
             ledger.init()
             stage = "finalization"
-            result = run.process(handoff, cfg, ledger, archive_dir=str(destination))
+            result = run.process(handoff, cfg, ledger)
             stage = "caller_state"
             caller.update(status="finalized" if result["status"] == "complete" else result["status"],
                           delivery=result.get("delivery"),
-                          manifest_path=result.get("manifest_path"))
+                          manifest_path=storage.relative(result["manifest_path"])
+                          if result.get("manifest_path") else None)
             atomic_json(caller_path, caller)
             if result["status"] != "complete":
                 active["status"] = result["status"]
@@ -418,11 +421,10 @@ def execute(config_dir=None, log_dir=None, *, backup_enabled=None):
             if enabled:
                 stage = "backup_delivery"
                 from backup import backup
-                state_path = Path(result["state_path"])
-                paths = [item["path"] for item in manifest["artifacts"]]
-                paths += [result["manifest_path"], str(state_path), str(state_path.parent / "receipt.json"),
-                          str(state_path.parent / "cursor.json"), str(handoff_path), str(caller_path),
-                          str(active_path)]
+                paths = [str(storage.resolve(item["path"])) for item in manifest["artifacts"]]
+                paths += [result["manifest_path"], result["state_path"],
+                          str(storage.path("run-receipt", run=run_key)), str(storage.path("run-cursor", run=run_key)),
+                          str(handoff_path), str(caller_path), str(active_path)]
                 atomic_json(checkpoint_path, {"identity": identity})
                 try:
                     backup_result = backup(paths)
@@ -484,11 +486,6 @@ def execute(config_dir=None, log_dir=None, *, backup_enabled=None):
             os.chdir(previous_cwd)
 
 
-# The EOD queues behind the daemon and maintenance instead of failing on first contention. The
-# daemon holds a business lock only for one write; a manual retention run holds the activity lock
-# for one plan/apply. Both waits are bounded so a stuck holder still ends the run, with a record.
-ACTIVITY_WAIT_SECONDS = 600.0
-BUSINESS_LOCK_WAIT_SECONDS = 300.0
 FAILURE_LOG_NAME = "eod-failures.log"
 
 
@@ -524,8 +521,7 @@ def _record_failure(stage, exc, log_dir=None):
     try:
         from data_safety import check_destination
         if log_dir is None:
-            from config_paths import data_directory
-            log_dir = Path(data_directory()) / "logs"
+            log_dir = storage.path("logs")
         admitted = check_destination(Path(log_dir).expanduser() / FAILURE_LOG_NAME)
         Path(admitted["path"]).parent.mkdir(parents=True, exist_ok=True)
         with open(admitted["path"], "a", encoding="utf-8", newline="") as stream:
@@ -565,20 +561,11 @@ def _main(args):
     stage, log_dir = "preflight", args.log_dir
     try:
         cfg, directory, _, log_dir = preflight(args.config_dir, args.log_dir)
-        stage = "retention_activity"
-        with retention.activity(retention.companion_root(directory),
-                                wait=ACTIVITY_WAIT_SECONDS) as companion:
-            stage = "retention"
-            try:
-                cleanup = retention.enforce(companion, cfg, locked=True,
-                                            lock_wait=BUSINESS_LOCK_WAIT_SECONDS)
-            except retention.BusinessLockBusy:
-                # Expiry is housekeeping: a writer that outlasts the wait defers it to the next
-                # run. It never removes anything under a held lock and never costs the EOD.
-                cleanup = {"status": "deferred", "reason": "business_lock_busy", "bytes": 0}
-            stage = "execute"
-            result = execute(args.config_dir, args.log_dir)
-            result["retention"] = cleanup
+        stage = "retention"
+        cleanup = retention.expire(cfg)
+        stage = "execute"
+        result = execute(args.config_dir, args.log_dir)
+        result["retention"] = cleanup
     except skill_config.ConfigProblem:
         raise
     except Exception as exc:

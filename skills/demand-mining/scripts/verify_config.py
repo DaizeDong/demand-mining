@@ -3,30 +3,17 @@
 
 `config_cli.py doctor` covers the stamp and both schema validations. This doctor adds what the
 skill needs beyond a valid configuration: the companion and its DATA outside the source tree, a
-loadable product with a valid IANA zone, the pseudonym salt, the privacy coverage, and the companion
-ignore policy (no declared versioned artifact may be ignored by Git). Values are never printed.
+loadable product with a valid IANA zone, the pseudonym salt and the privacy coverage, and prints the
+layout's companion and machine-local roots. Values are never printed.
 
 Usage: python verify_config.py [--config-dir <companion>]
 """
 import argparse
-import json
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-
-
-def ignore_policy(root):
-    """(ok, detail) for "no declared versioned artifact is git-ignored"; a broken check is reported."""
-    try:
-        from companion_ignores import ignored_versioned
-        with open(os.path.join(REPO, "storage.contract.json"), encoding="utf-8") as stream:
-            hidden = ignored_versioned(str(root), json.load(stream))
-    except (ImportError, OSError, ValueError, RuntimeError) as exc:
-        return False, "not checked: %s" % type(exc).__name__
-    return not hidden, ", ".join("%s (%s)" % row for row in hidden)
 
 
 def main():
@@ -34,9 +21,11 @@ def main():
     ap.add_argument("--config-dir", default=None, help="the companion root; taken on trust")
     a = ap.parse_args()
     import skill_config
-    from config_paths import companion_root, selected_environment
+    import storage
     try:
-        root = companion_root(a.config_dir)
+        if a.config_dir:
+            os.environ[storage.ENV] = str(a.config_dir)
+        root = storage.companion_root()
     except (OSError, ValueError, RuntimeError) as exc:
         print("NOT READY: %s" % exc)
         return 1
@@ -45,6 +34,7 @@ def main():
               "python skills/demand-mining/scripts/config_cli.py init --config-dir <clone>")
         return 1
     print("companion: %s" % root)
+    print("local:     %s" % storage.layout().local_root())
     results = []
 
     def check(name, probe):
@@ -58,22 +48,19 @@ def main():
         results.append((name, ok, detail))
         return ok
 
-    from data_safety import check_destination, data_root
+    from data_safety import check_destination
     from finalize import logical_identity
     from lib import load_config
     from redact import ensure_stable_salt, privacy_coverage
-    with selected_environment(root):
-        check("companion outside the source tree", lambda: check_destination(root))
-        check("DATA outside the source tree", data_root)
-        loaded = check("configuration loads (stamp, schema, defaults)", load_config)
-        if loaded:
-            check("selected product and IANA timezone", lambda: logical_identity(load_config()))
-            check("discord tap wired (collection and daemon)",
-                  lambda: (bool(load_config().get("discord")), "the product has no discord group"))
-        check("stable pseudonym salt", lambda: (ensure_stable_salt() or True))
-        check("companion readable and writable", lambda: os.access(root, os.R_OK | os.W_OK))
-        check("declared versioned artifacts are not git-ignored", lambda: ignore_policy(root))
-        coverage = privacy_coverage()
+    check("companion outside the source tree", lambda: check_destination(root))
+    loaded = check("configuration loads (stamp, schema, defaults)", load_config)
+    if loaded:
+        check("selected product and IANA timezone", lambda: logical_identity(load_config()))
+        check("discord tap wired (collection and daemon)",
+              lambda: (bool(load_config().get("discord")), "the product has no discord group"))
+    check("stable pseudonym salt", lambda: (ensure_stable_salt() or True))
+    check("companion readable and writable", lambda: os.access(root, os.R_OK | os.W_OK))
+    coverage = privacy_coverage()
     for label in ("covered", "uncovered", "unchecked"):
         print("privacy %s: %s" % (label, ", ".join(coverage[label])))
     print("privacy policy: %s" % coverage["policy"])

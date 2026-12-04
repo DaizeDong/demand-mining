@@ -30,6 +30,10 @@
         "/sources/*/enabled", "/sources/*/note", "/dedup/cosine", "/dedup/simhash_hamming",
         "/dedup/candidate_band/*", "/retrieval_stack/*", "/hard_disabled/*"
       ]
+    },
+    {
+      "from": 1, "to": 2, "kind": "layout", "layout": "v2.json", "module": "0002_layout.py",
+      "summary": "Adopt layout.json: the companion follows one tree designed from the skill. The pool, run bundles (scheduler and finalizer parts in one folder per run), product-zone bindings, card events, quarantine and logs move under data/; records of earlier releases (old digests, operator worksheets, imported logs, runbooks) move to data/history/; locks, corpora, pseudonym maps and backup indexes leave the companion for the machine-local root; stored run paths become companion-relative; the salt file is renamed; retention control files are retired; the product slug must be lowercase; DEMAND_MINING_DATA_DIR is retired for DEMAND_MINING_CONFIG. Run the module (it calls config_cli migrate --apply itself): python skills/demand-mining/config/migrations/0002_layout.py [--apply]"
     }
   ]
 }
