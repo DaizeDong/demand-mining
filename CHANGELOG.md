@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.1.0] - 2026-12-06
+
+- Install demand-mining through its own Claude Code marketplace. The English and Chinese discovery text describes daily Discord feedback mining and RICE prioritization.
+- Compare three feedback and prioritization skills by input and output. Both READMEs include the verified offline preview setup and the access requirements for live collection.
+
 ## [3.0.2] - 2026-12-04
 
 ### Fixed
