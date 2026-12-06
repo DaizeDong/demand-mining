@@ -1,6 +1,6 @@
 ---
 name: demand-mining
-description: "已发布产品每日用户需求挖掘+竞品/热点追踪+EOD 头脑风暴+RICE/Kano 量化迭代排序. Triggers: 需求挖掘, demand mining, 迭代建议, EOD 汇总."
+description: "Mines Discord user feedback and ranks feature requests with RICE. Use for “summarize today's product requests” or “从 Discord 反馈里找需求，按优先级给我一份日报”。"
 allowed-tools: Read, Glob, Grep, Bash, Agent, Skill, WebSearch, WebFetch
 ---
 

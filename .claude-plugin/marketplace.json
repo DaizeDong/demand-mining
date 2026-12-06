@@ -1,0 +1,27 @@
+{
+  "name": "demand-mining",
+  "owner": {
+    "name": "DaizeDong"
+  },
+  "metadata": {
+    "description": "Mines Discord user feedback and ranks feature requests with RICE. Use for “summarize today's product requests” or “从 Discord 反馈里找需求，按优先级给我一份日报”。"
+  },
+  "plugins": [
+    {
+      "name": "demand-mining",
+      "source": "./",
+      "description": "Mines Discord user feedback and ranks feature requests with RICE. Use for “summarize today's product requests” or “从 Discord 反馈里找需求，按优先级给我一份日报”。",
+      "tags": [
+        "product-management",
+        "demand-mining",
+        "user-research",
+        "user-feedback",
+        "feature-requests",
+        "rice-prioritization",
+        "prioritization",
+        "discord",
+        "automation"
+      ]
+    }
+  ]
+}

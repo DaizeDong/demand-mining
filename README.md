@@ -4,8 +4,7 @@
 **English** | [简体中文](README_CN.md)
 <!-- /generated:languages -->
 
-Daily demand mining for a shipped product: collect community feedback from Discord, turn it into
-ranked iteration suggestions with RICE, Opportunity, WSJF and Kano, and deliver one headline digest.
+A Claude Code skill for product maintainers who want a daily digest of Discord user feedback and feature requests ranked with RICE.
 
 <!-- generated:badges -->
 [![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
@@ -17,48 +16,55 @@ ranked iteration suggestions with RICE, Opportunity, WSJF and Kano, and deliver 
 
 ## What It Is
 
-A Claude Code skill for the maintainer of a product with a Discord community. A REST tap and a
-gateway daemon collect messages, redact them and pseudonymize authors before any model sees them.
-A model proposes explicit and implicit (JTBD) demands; local code grounds every quote in the
-collected text, scores, deduplicates across days by distinct author, gates evidence and egress, and
-prepares an EOD brainstorm with Quick-win and Big-bet pools. A scheduled run delivers one ranked
-headline message a day and archives the full digest privately. Why it works this way is in
-[PHILOSOPHY.md](PHILOSOPHY.md); how each step runs is in [SKILL.md](skills/demand-mining/SKILL.md).
+When the same request keeps coming up in chat, demand-mining groups mentions across days and
+counts distinct authors. It reads the Discord channels you configure, redacts messages before
+model analysis, and checks each supporting quote against the conversation. The daily headline
+highlights requests that meet the evidence threshold. The full digest stays in your private archive.
 
 <p align="center">
   <a href="docs/diagrams/workflow.png"><img src="docs/diagrams/workflow.png" width="760" alt="Scheduled demand workflow: collect and redact, analyze and rank, check admission, save private artifacts, send through the authorized relay, and complete with a confirmed receipt or await reconciliation."></a>
 </p>
 
-It is not a market-research tool (use market-intel), a daily opportunity radar (use
-daily-hotspots) or a survey platform: Kano is a model proxy, not survey data.
+## Alternatives
 
-Trigger words: 需求挖掘, demand mining, 迭代建议, EOD 汇总, or the daily scheduled run.
+<!-- generated:comparison -->
+| Project | Feedback Source | What You Get |
+|---|---|---|
+| **[demand-mining](skills/demand-mining/SKILL.md)** | Messages from configured Discord channels | Daily headline and private digest of requests, grouped across days and scored with RICE |
+| [Feature Prioritization (RICE)](https://github.com/brandonsgitstub/feature-prio-skill) | A backlog or list of customer requests, with RICE estimates discussed with the user | Ranked Excel scorecard and a Word brief explaining priorities and trade-offs |
+| [User Research Synthesis (Anthropic)](https://github.com/anthropics/knowledge-work-plugins/blob/main/product-management/README.md) | Interview notes, survey responses and support tickets | Research themes, user personas and product opportunities with supporting evidence |
+| [App Store Optimization Reviews](https://github.com/johnisanerd/claude-skill-app-store-optimization-reviews) | Apple App Store reviews for your app and competing apps, collected through Apify | Recurring complaints, rating trends by version and feedback by country for listing updates |
+
+Project documentation checked on 2026-12-06.
+
+- In a fresh Windows Python environment, the installed skill's offline preview built one card from one synthetic request and marked it eligible for the archive. The preview used no companion or ledger. (2026-12-06, [evidence](skills/demand-mining/scripts/run.py))
+<!-- /generated:comparison -->
 
 ## Install
 
+In Claude Code 2.1.275 or later, use the first command. For agents that support the skills CLI, use the second.
+
 <!-- generated:install -->
 ```text
-/plugin install github:DaizeDong/demand-mining
+/plugin install demand-mining --marketplace DaizeDong/demand-mining
+```
+
+```bash
+npx skills add DaizeDong/demand-mining
 ```
 <!-- /generated:install -->
 
-Install the model-routing and schema-validation dependencies with `pip install -r requirements.txt`,
-and the `fleet_guards` runtime that selects the companion with
-`pip install -e "$(git config --get fleet.guards)"`.
-
-Real collection and every write need a PRIVATE companion repository with an origin. Every setting is
-defined in [config.schema.json](config.schema.json) with its default; [CONFIG.md](CONFIG.md) lists
-them and shows setup (`config_cli.py init`, then one `set` per required value), the needs of each
-capability, switching and restore. An existing companion moves to a new schema with
-`config_cli.py migrate`. Scheduled tasks are declared in [automation/tasks.json](automation/tasks.json)
-and installed by background-task-core `install-skill`; machine choices go in the companion's
-`automation/tasks.local.json`.
-
-An offline preview needs no companion:
+To preview your own candidates offline, save them as a JSON array in `candidates.json` and run these commands from the repository root.
 
 ```bash
+python -m pip install "jsonschema>=4.17" tzdata git+https://github.com/DaizeDong/fleet-guards.git
 python skills/demand-mining/scripts/run.py --in candidates.json --dry-run --no-ledger
 ```
+
+Live Discord collection requires access to the private `credvault` package and a bot with Message
+Content Intent. The daily job also uses the private `llmcall` dependency in `requirements.txt`,
+a private companion repository, a schedule-reminder ledger and a delivery relay. Configure these
+before enabling the Windows scheduled task. [Configuration](CONFIG.md) · [Scheduled Tasks](automation/tasks.json)
 
 ## Example Output
 

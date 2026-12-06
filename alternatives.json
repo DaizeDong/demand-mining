@@ -1,0 +1,88 @@
+{
+  "checked": "2026-12-06",
+  "criteria": [
+    {
+      "id": "input",
+      "label": {
+        "en": "Feedback Source",
+        "zh-CN": "反馈来源"
+      }
+    },
+    {
+      "id": "output",
+      "label": {
+        "en": "What You Get",
+        "zh-CN": "产出"
+      }
+    }
+  ],
+  "projects": [
+    {
+      "name": "demand-mining",
+      "url": "skills/demand-mining/SKILL.md",
+      "self": true,
+      "values": {
+        "input": {
+          "en": "Messages from configured Discord channels",
+          "zh-CN": "指定 Discord 频道里的消息"
+        },
+        "output": {
+          "en": "Daily headline and private digest of requests, grouped across days and scored with RICE",
+          "zh-CN": "跨天合并相同需求，用 RICE 评分，每天发一条头条，完整日报存入私有仓库"
+        }
+      }
+    },
+    {
+      "name": "Feature Prioritization (RICE)",
+      "url": "https://github.com/brandonsgitstub/feature-prio-skill",
+      "values": {
+        "input": {
+          "en": "A backlog or list of customer requests, with RICE estimates discussed with the user",
+          "zh-CN": "已有的待办清单或客户需求，评分时与用户逐项确认 RICE 估算值"
+        },
+        "output": {
+          "en": "Ranked Excel scorecard and a Word brief explaining priorities and trade-offs",
+          "zh-CN": "Excel 优先级评分表，以及解释排序理由和取舍的 Word 简报"
+        }
+      }
+    },
+    {
+      "name": "User Research Synthesis (Anthropic)",
+      "url": "https://github.com/anthropics/knowledge-work-plugins/blob/main/product-management/README.md",
+      "values": {
+        "input": {
+          "en": "Interview notes, survey responses and support tickets",
+          "zh-CN": "访谈笔记、问卷回答和客服工单"
+        },
+        "output": {
+          "en": "Research themes, user personas and product opportunities with supporting evidence",
+          "zh-CN": "归纳研究主题、梳理用户画像，列出有证据支持的产品机会"
+        }
+      }
+    },
+    {
+      "name": "App Store Optimization Reviews",
+      "url": "https://github.com/johnisanerd/claude-skill-app-store-optimization-reviews",
+      "values": {
+        "input": {
+          "en": "Apple App Store reviews for your app and competing apps, collected through Apify",
+          "zh-CN": "通过 Apify 收集自家应用和竞品在 Apple App Store 的评论"
+        },
+        "output": {
+          "en": "Recurring complaints, rating trends by version and feedback by country for listing updates",
+          "zh-CN": "归纳常见抱怨，比较各版本的评分走势，按国家整理反馈以便修改商店介绍"
+        }
+      }
+    }
+  ],
+  "measured": [
+    {
+      "date": "2026-12-06",
+      "result": {
+        "en": "In a fresh Windows Python environment, the installed skill's offline preview built one card from one synthetic request and marked it eligible for the archive. The preview used no companion or ledger.",
+        "zh-CN": "在全新的 Windows Python 环境中，安装后的技能用一条合成需求生成了一张卡片，并判定它符合归档条件。这次离线预览没有用到伴生仓或账本。"
+      },
+      "evidence": "skills/demand-mining/scripts/run.py"
+    }
+  ]
+}

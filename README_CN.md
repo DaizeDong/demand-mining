@@ -4,7 +4,7 @@
 [English](README.md) | **简体中文**
 <!-- /generated:languages -->
 
-给已发布的产品做每日需求挖掘：从 Discord 社群收集反馈，用 RICE、Opportunity、WSJF 和 Kano 排出迭代建议，每天推送一条需求头条。
+这款 Claude Code 技能给有 Discord 社群的产品维护者用。它每天从用户反馈里找出功能需求，用 RICE 排优先级，汇成一份日报。
 
 <!-- generated:badges -->
 [![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
@@ -16,33 +16,49 @@
 
 ## 这是什么
 
-这是一个 Claude Code skill，给有 Discord 社群的产品维护者用。REST 拉取和网关守护进程负责采集消息，在任何模型看到之前先脱敏，作者也换成假名。模型提出显性需求和隐性需求（JTBD）；之后的事交给本地代码：每条引文都要能在采集到的原文里找到，再打分、按不同作者跨日去重、把住证据和外发两道关，最后备好 EOD 头脑风暴，分成 Quick-win 和 Big-bet 两个池子。定时任务每天发一条排好序的需求头条，完整汇总存进私有归档。为什么这样设计见 [PHILOSOPHY.md](PHILOSOPHY.md)，每一步怎么跑见 [SKILL.md](skills/demand-mining/SKILL.md)。
+同一个需求连着几天有人提，demand-mining 会把它们归到一起，统计有多少人提过。它只读取你指定的 Discord 频道，消息先脱敏，再交给模型分析。用作证据的每条引文都要能在原文中找到。每天的头条列出证据够充分的需求，完整版日报保存在你的私有仓库里。
 
 <p align="center">
   <a href="docs/diagrams/workflow.png"><img src="docs/diagrams/workflow.png" width="760" alt="定时需求流程：采集并脱敏，分析并排序，检查准入，保存私有产物，经授权的 relay 发送，拿到确认回执即完成，否则等待对账。"></a>
 </p>
 
-它不做市场调研（那是 market-intel 的事），不是每日商机雷达（用 daily-hotspots），也不是问卷平台：Kano 只是模型给的近似判断，不是调查数据。
+## 同类项目
 
-触发词：需求挖掘、demand mining、迭代建议、EOD 汇总，或者每天的定时运行。
+<!-- generated:comparison -->
+| 项目 | 反馈来源 | 产出 |
+|---|---|---|
+| **[demand-mining](skills/demand-mining/SKILL.md)** | 指定 Discord 频道里的消息 | 跨天合并相同需求，用 RICE 评分，每天发一条头条，完整日报存入私有仓库 |
+| [Feature Prioritization (RICE)](https://github.com/brandonsgitstub/feature-prio-skill) | 已有的待办清单或客户需求，评分时与用户逐项确认 RICE 估算值 | Excel 优先级评分表，以及解释排序理由和取舍的 Word 简报 |
+| [User Research Synthesis (Anthropic)](https://github.com/anthropics/knowledge-work-plugins/blob/main/product-management/README.md) | 访谈笔记、问卷回答和客服工单 | 归纳研究主题、梳理用户画像，列出有证据支持的产品机会 |
+| [App Store Optimization Reviews](https://github.com/johnisanerd/claude-skill-app-store-optimization-reviews) | 通过 Apify 收集自家应用和竞品在 Apple App Store 的评论 | 归纳常见抱怨，比较各版本的评分走势，按国家整理反馈以便修改商店介绍 |
+
+资料核对日期为 2026-12-06，项目链接指向各自的说明。
+
+- 在全新的 Windows Python 环境中，安装后的技能用一条合成需求生成了一张卡片，并判定它符合归档条件。这次离线预览没有用到伴生仓或账本。 (2026-12-06, [证据](skills/demand-mining/scripts/run.py))
+<!-- /generated:comparison -->
 
 ## 安装
 
+在 Claude Code 2.1.275 及以上版本中使用第一条命令。其他支持 skills CLI 的工具可以用第二条。
+
 <!-- generated:install -->
 ```text
-/plugin install github:DaizeDong/demand-mining
+/plugin install demand-mining --marketplace DaizeDong/demand-mining
+```
+
+```bash
+npx skills add DaizeDong/demand-mining
 ```
 <!-- /generated:install -->
 
-模型调用和 schema 校验的依赖用 `pip install -r requirements.txt` 安装；负责选定伴生仓的 `fleet_guards` 运行时用 `pip install -e "$(git config --get fleet.guards)"` 安装。
-
-真实采集和所有写入都需要一个带 origin 的 PRIVATE 伴生仓。每个配置项连同默认值都定义在 [config.schema.json](config.schema.json)，[CONFIG.md](CONFIG.md) 把它们列了出来，也讲了怎么设置（先 `config_cli.py init`，再给每个必填项各跑一次 `set`）、各项功能需要哪些配置、怎么切换和恢复。已有的伴生仓升级到新 schema 用 `config_cli.py migrate`。定时任务声明在 [automation/tasks.json](automation/tasks.json)，由 background-task-core 的 `install-skill` 安装；每台机器自己的选择写在伴生仓的 `automation/tasks.local.json` 里。
-
-离线预览不需要伴生仓：
+要离线预览自己的候选需求，把它们写成 JSON 数组，保存为 `candidates.json`，然后在仓库根目录运行以下命令。
 
 ```bash
+python -m pip install "jsonschema>=4.17" tzdata git+https://github.com/DaizeDong/fleet-guards.git
 python skills/demand-mining/scripts/run.py --in candidates.json --dry-run --no-ledger
 ```
+
+采集 Discord 消息需要私有的 `credvault` 包，还要给机器人开启 Message Content Intent。每日任务还依赖 `requirements.txt` 中的私有包 `llmcall`、一个私有伴生仓、schedule-reminder 账本和发送日报的中继。先完成配置，再启用 Windows 计划任务。[配置说明](CONFIG.md) · [计划任务](automation/tasks.json)
 
 ## 输出示例
 

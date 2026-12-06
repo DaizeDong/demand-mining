@@ -4,6 +4,9 @@
     "DATA.md"
   ],
   "selected": {
+    "alternatives.json": {
+      "why": "Readers choosing a feedback skill compare its inputs and outputs. Recheck each project's documentation when a compared capability changes and regenerate both READMEs."
+    },
     "ROADMAP.md": {
       "why": "committed public work on collection, quarantine replay, code linking and quality measurement"
     },
