@@ -1,0 +1,17 @@
+[
+  {
+    "title": "Export a report",
+    "track": "reporting",
+    "inferred_job": "export a report",
+    "kano": "must_be",
+    "kano_missing": true,
+    "evidence": [
+      {
+        "origin_type": "internal",
+        "channel": "sample-feedback",
+        "redacted_snippet": "Please add report export.",
+        "ts": "2030-01-02T12:00:00Z"
+      }
+    ]
+  }
+]

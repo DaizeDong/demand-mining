@@ -2,7 +2,7 @@
   "_comment": [
     "Every path in this repo belongs to exactly one class (fleet-guards docs/DATA_BOUNDARY.md).",
     "TOOL    = code, SKILL.md, docs, reference data, and metrics ABOUT THE SKILL. Public.",
-    "FIXTURE = synthetic config examples written by tools/make_fixtures.py from config.schema.json examples.",
+    "FIXTURE = synthetic candidate and config examples written by tools/make_fixtures.py from config.schema.json examples.",
     "DATA    = anything a REAL RUN produced. Versioned only in the PRIVATE companion. Lives in the private companion",
     "          config, resolved at runtime by fleet_guards.runtime.layout from layout.json. This repo ships only the schema and the layout.",
     "data_sealed = a path that HELD real data, was purged, and must stay dead.",
@@ -24,6 +24,7 @@
     "skills/demand-mining/scripts/dump_lorestage-support.txt"
   ],
   "fixture": [
+    "candidates.json.example",
     "products.json.example",
     "settings.json.example"
   ],

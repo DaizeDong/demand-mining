@@ -48,7 +48,7 @@ def config_nodes(layout):
 
 
 def config_examples(repo, out):
-    """Write one example per declared document; returns the written names."""
+    """Write the config examples and the candidate used by the offline preview."""
     repo, out = Path(repo), Path(out)
     schema = json.loads((repo / "config.schema.json").read_text(encoding="utf-8"))
     if (repo / "layout.json").is_file():
@@ -67,7 +67,15 @@ def config_examples(repo, out):
         out.mkdir(parents=True, exist_ok=True)
         (out / name).write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
         written.append(name)
-    return written
+    candidate = {
+        "title": "Export a report", "track": "reporting", "inferred_job": "export a report",
+        "kano": "must_be", "kano_missing": True,
+        "evidence": [{"origin_type": "internal", "channel": "sample-feedback",
+                      "redacted_snippet": "Please add report export.", "ts": "2030-01-02T12:00:00Z"}],
+    }
+    sample = "candidates.json.example"
+    (out / sample).write_text(json.dumps([candidate], indent=2) + "\n", encoding="utf-8", newline="\n")
+    return [*written, sample]
 
 
 def main():

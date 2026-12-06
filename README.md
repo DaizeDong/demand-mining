@@ -37,7 +37,7 @@ highlights requests that meet the evidence threshold. The full digest stays in y
 
 Project documentation checked on 2026-12-06.
 
-- In a fresh Windows Python environment, the installed skill's offline preview built one card from one synthetic request and marked it eligible for the archive. The preview used no companion or ledger. (2026-12-06, [evidence](skills/demand-mining/scripts/run.py))
+- In a fresh Windows Python environment, the installed skill's offline preview built one card from one synthetic request and marked it eligible for the archive. The preview used no companion or ledger. (2026-12-06, [evidence](candidates.json.example))
 <!-- /generated:comparison -->
 
 ## Install
@@ -54,11 +54,11 @@ npx skills add DaizeDong/demand-mining
 ```
 <!-- /generated:install -->
 
-To preview your own candidates offline, save them as a JSON array in `candidates.json` and run these commands from the repository root.
+Run the offline preview from the repository root. To use your own candidates, pass the path to a JSON array in your private companion.
 
 ```bash
 python -m pip install "jsonschema>=4.17" tzdata git+https://github.com/DaizeDong/fleet-guards.git
-python skills/demand-mining/scripts/run.py --in candidates.json --dry-run --no-ledger
+python skills/demand-mining/scripts/run.py --in candidates.json.example --dry-run --no-ledger
 ```
 
 Live Discord collection requires access to the private `credvault` package and a bot with Message

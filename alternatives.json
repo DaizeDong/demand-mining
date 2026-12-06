@@ -82,7 +82,7 @@
         "en": "In a fresh Windows Python environment, the installed skill's offline preview built one card from one synthetic request and marked it eligible for the archive. The preview used no companion or ledger.",
         "zh-CN": "在全新的 Windows Python 环境中，安装后的技能用一条合成需求生成了一张卡片，并判定它符合归档条件。这次离线预览没有用到伴生仓或账本。"
       },
-      "evidence": "skills/demand-mining/scripts/run.py"
+      "evidence": "candidates.json.example"
     }
   ]
 }

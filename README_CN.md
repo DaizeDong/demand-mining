@@ -34,7 +34,7 @@
 
 资料核对日期为 2026-12-06，项目链接指向各自的说明。
 
-- 在全新的 Windows Python 环境中，安装后的技能用一条合成需求生成了一张卡片，并判定它符合归档条件。这次离线预览没有用到伴生仓或账本。 (2026-12-06, [证据](skills/demand-mining/scripts/run.py))
+- 在全新的 Windows Python 环境中，安装后的技能用一条合成需求生成了一张卡片，并判定它符合归档条件。这次离线预览没有用到伴生仓或账本。 (2026-12-06, [证据](candidates.json.example))
 <!-- /generated:comparison -->
 
 ## 安装
@@ -51,11 +51,11 @@ npx skills add DaizeDong/demand-mining
 ```
 <!-- /generated:install -->
 
-要离线预览自己的候选需求，把它们写成 JSON 数组，保存为 `candidates.json`，然后在仓库根目录运行以下命令。
+在仓库根目录运行下面的命令即可离线预览。要处理自己的候选需求，把 JSON 数组放在私有伴生仓里，将示例路径换成该文件的路径。
 
 ```bash
 python -m pip install "jsonschema>=4.17" tzdata git+https://github.com/DaizeDong/fleet-guards.git
-python skills/demand-mining/scripts/run.py --in candidates.json --dry-run --no-ledger
+python skills/demand-mining/scripts/run.py --in candidates.json.example --dry-run --no-ledger
 ```
 
 采集 Discord 消息需要私有的 `credvault` 包，还要给机器人开启 Message Content Intent。每日任务还依赖 `requirements.txt` 中的私有包 `llmcall`、一个私有伴生仓、schedule-reminder 账本和发送日报的中继。先完成配置，再启用 Windows 计划任务。[配置说明](CONFIG.md) · [计划任务](automation/tasks.json)
