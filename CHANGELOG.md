@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.1.1] - 2026-12-21
+
+- Route X brand mention queries through market-intel.
+
 ## [3.1.0] - 2026-12-06
 
 - Install demand-mining through its own Claude Code marketplace. The English and Chinese discovery text describes daily Discord feedback mining and RICE prioritization.
