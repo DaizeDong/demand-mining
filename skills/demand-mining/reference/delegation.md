@@ -28,7 +28,7 @@ Trigger gate (fail-closed) = {demand cluster evidence references a competitor na
 public signal crosses a threshold} OR {weekly scheduled deep sweep}. The product's `competitors` list (CONFIG.md) holds the
 watchlist. Planned automated tracking includes changelog/release-note differences,
 G2/Capterra pros/cons, Product Hunt launches,
-twitterapi brand mentions + gdelt spikes (subagent + jq slice), competitor GitHub high-upvote/
+public X brand mentions via the market-intel X adapter + gdelt spikes (subagent + jq slice), competitor GitHub high-upvote/
 long-stale issues. A deep-dive returns the standard evidence unit `{status, claims:[{claim,
 source_url, quote, source_tier, date, confidence}], coverage_notes}`; full text to an artifact, only
 a light summary back to the card. **A competitor just shipping the feature = highest WSJF urgency**
